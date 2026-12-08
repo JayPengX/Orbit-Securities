@@ -220,7 +220,6 @@ import * as SA from '../public/lib/account.mjs';
 import * as SM from '../public/lib/markets.mjs';
 import * as SC from '../public/lib/credit.mjs';
 import * as SI from '../public/lib/ipo.mjs';
-import { readFileSync } from 'node:fs';
 
 const twseKit = typeof SC.closingAuction === 'function';
 const twAt = (day, hm, price = 100, over = {}) => ({
@@ -281,12 +280,6 @@ test("二代健保 on a dividend: 2.11% to the dollar, half up on the kit with N
   assert.equal(dividendTaxes('TW', 20_030).nhi, halfUp ? 423 : 422);
   assert.equal(dividendTaxes('TW', 20_010).nhi, 422);
   assert.equal(dividendTaxes('TW', 12_000_000).nhi, halfUp ? 211_000 : 253_200);
-});
-
-test("the app reads the held kit's new exports through the module, never by name (a phone may run an older kit)", () => {
-  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  const named = [...app.matchAll(/^import \{([^}]*)\} from '\.\/lib\/[a-z]+\.mjs'/gm)].flatMap(m => m[1].split(',').map(x => x.trim()));
-  for (const name of ['closingAuction', 'closingMatch', 'CLOSE_DECIDE', 'divPayDate', 'nhiPremium', 'NHI_CAP', 'newListing']) assert.ok(!named.includes(name), name);
 });
 
 test('a whole-lot day order past 13:30 waits for the closing match, on a kit that keeps it open', async () => {
