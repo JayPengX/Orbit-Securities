@@ -44,8 +44,8 @@ test("the rows shown: the AI's picks in its order, else the first four; the rest
   assert.deepEqual(rowsShown(f, { show: [99] }).shown.length, 4);
 });
 
-// 這筆交易學到什麼 (lib/lesson.mjs): a closed sale's rows from the account's own numbers.
-import { lessonOf, lessonFacts, indexOf } from '../public/lib/lesson.mjs';
+// 這筆交易 (lib/lesson.mjs): a closed sale's rows from the account's own numbers.
+import { lessonOf, indexOf } from '../public/lib/lesson.mjs';
 test('a sale told back: cost, sale, days, best and worst close while held, the market alongside, the costs', () => {
   const day = 86_400_000;
   const t0 = Date.parse('2026-10-01T02:00:00Z');
@@ -59,9 +59,6 @@ test('a sale told back: cost, sale, days, best and worst close while held, the m
   assert.equal(l.rows.find(r => r.id === 'high').value, 1100);
   assert.equal(l.rows.find(r => r.id === 'low').value, 980);
   assert.ok(Math.abs(l.rows.find(r => r.id === 'market').value - 0.05) < 1e-9);
-  const f = lessonFacts(l, { name: '台積電' });
-  assert.match(f, /\[high\] Highest close while held: 1100 on 10\/05 \(\+10%/);
-  assert.match(f, /\[market\] The market over the same days: \+5%/);
   assert.equal(indexOf('2330.TW'), '^TWII');
   assert.equal(indexOf('AAPL'), '^GSPC');
   assert.equal(lessonOf(c, e).rows.length, 5);

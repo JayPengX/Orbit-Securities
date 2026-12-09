@@ -21,14 +21,14 @@ Jay's, dated (Taiwan day), newest wins; the family's (the economy, money only he
 - 10-31 Home shows every market (each country, 加密, 基金, 黃金, 外匯, 更多) with its day's move, not just 台股; no empty-holdings card.
 - 11-03 The home opens on 總資產 (replaced 10-21's no balance on the home).
 - 11-06 Quota first: the server checks prices and the account only so bad local data can't corrupt real data, never heavy fraud-proofing.
-- 11-10 The family's AI: 用說的下單 is code only and places nothing until the person does; 這筆交易學到什麼 and 重大訊息白話 are drawn (rows the one AI line rests on lit), never a paragraph, never advice. 11-14 Each AI line only on a tap of its AI button (Jay: "make AI feature like this a button to click like we do in orbit law, never spend a penny on AI on things user didn't interact with"): opening a stock or a closed trade asks nothing.
+- 11-10 The family's AI: 用說的下單 is code only and places nothing until the person does; 重大訊息白話 is drawn (rows the one AI line rests on lit), never a paragraph, never advice. 11-14 Each AI line only on a tap of its AI button (Jay: "make AI feature like this a button to click like we do in orbit law, never spend a penny on AI on things user didn't interact with"): opening a stock asks nothing. 12-09: AI that only says again what the rows show is cut (Jay: "remove anything useless"): 這筆交易 is its rows alone.
 - Up is red in Chinese, green in English (switchable). Non-US government bonds use reference curves (no free live source). 新股申購 uses TWSE's real list, drawn by the proxy at TWSE's rate.
 - Logo and name tables are generated (`scripts/brand-logos.mjs`, `tv-logos.mjs`, `tv-round.mjs`, `tw-names.mjs`); never edit them by hand.
 
 ## How it works
 
 - **Tabs:** 首頁 (我的: 總資產 and its day, what's held and starred as rows; 各市場; 今日漲跌幅; 為你推薦; 新股申購; `renderHome()`) · 市場 (search, the product bar `PRODUCTS` in `lib/catalog.mjs`, each list the picks then everything from `public/data/listings-*.json`, 50 rows at a time) · 資產 · 資金 (exchange, rates, margin loans; 你的帳戶: 急難紓困 by the kit's `pay.mjs`, 財富等級, 真相 `lib/truth.mjs`) · 紀錄 (activity grouped by Taipei day, `dayGroups`, every kind of record with a row; orders; stats against 0050, VOO, BTC and gold). Wide screens: two phone-width columns a tab.
-- **The detail sheet:** charts (line or candles, MA5/20/60), facts, your position, the ticket (market, limit, stop, quick sizes, a cost preview), alerts, 定期定額, a plain read of the company; 重大訊息 (`lib/filings.mjs`, Orbit-Core `builders/filings.js` → `/data/stock/filings/`, `sec-filing`); 這筆交易學到什麼 from 交易明細 (`lib/lesson.mjs`, `sec-lesson`); 用說的下單 in the search (`lib/sayorder.mjs`).
+- **The detail sheet:** charts (line or candles, MA5/20/60), facts, your position, the ticket (market, limit, stop, quick sizes, a cost preview), alerts, 定期定額, a plain read of the company; 重大訊息 (`lib/filings.mjs`, Orbit-Core `builders/filings.js` → `/data/stock/filings/`, `sec-filing`); 這筆交易 from 交易明細 (`lib/lesson.mjs`); 用說的下單 in the search (`lib/sayorder.mjs`).
 - Taiwan stocks are found by code and Chinese name (`lib/twsearch.mjs`) ahead of Yahoo's results; TWSE's sessions as the kit has them (`lib/twse.mjs`); 處置 and 注意 tags (`lib/alerts.mjs`).
 - **The account is a log** (`lib/account.mjs`): immutable events, orders
   whose status only moves forward. Cash, holdings, cost and loans come from

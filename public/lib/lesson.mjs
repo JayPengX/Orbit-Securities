@@ -1,9 +1,7 @@
-// 這筆交易學到什麼 (the family's AI plan): a sale that closed a holding, told
-// back from the account's own numbers. Code works out every row (what it
-// cost, what it sold for, how long it was held, the best and worst close
-// while held, the market over the same days, what trading cost); the AI
-// only says, in one line, what the trade teaches and lights the rows it
-// rests on (Orbit-Core ai-features.js 'sec-lesson'). It's a study app.
+// 這筆交易: a sale that closed a holding, told back from the account's own
+// numbers. Code works out every row (what it cost, what it sold for, how
+// long it was held, the best and worst close while held, the market over
+// the same days, what trading cost).
 
 const DAY = 86_400_000;
 // The market a symbol's trade is measured against.
@@ -42,22 +40,4 @@ export function lessonOf(c, e, { closes = [], market = [], mult = 1 } = {}) {
   if (m != null) rows.push({ id: 'market', value: m });
   if (costs) rows.push({ id: 'costs', value: costs });
   return { rows, days, short: !!c.short };
-}
-
-const r2 = n => Math.round(n * 100) / 100;
-const p1 = n => `${n >= 0 ? '+' : ''}${Math.round(n * 1000) / 10}%`;
-const md = t => new Date(t + 8 * 3_600_000).toISOString().slice(5, 10).replace('-', '/');
-// What the AI is told: a line a row, its id first.
-export function lessonFacts(l, { name = '', currency = 'TWD' } = {}) {
-  const say = {
-    pl: r => `[pl] Result: ${r2(r.value)} ${currency} (${p1(r.pct)})${l.short ? ', a short sale closed' : ''}`,
-    buy: r => `[buy] Average cost a share: ${r2(r.value)}`,
-    sell: r => `[sell] Sold at: ${r2(r.value)}`,
-    held: r => `[held] Held: ${r.value} days`,
-    high: r => `[high] Highest close while held: ${r2(r.value)} on ${md(r.at)} (${p1(r.pct)} on the opening price)`,
-    low: r => `[low] Lowest close while held: ${r2(r.value)} on ${md(r.at)} (${p1(r.pct)} on the opening price)`,
-    market: r => `[market] The market over the same days: ${p1(r.value)}`,
-    costs: r => `[costs] Fees and tax on the sale: ${r2(r.value)} ${currency}`
-  };
-  return [`Stock: ${name}`, ...l.rows.map(r => say[r.id]?.(r)).filter(Boolean)].join('\n');
 }

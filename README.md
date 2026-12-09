@@ -48,7 +48,7 @@ A Taiwan brokerage on play money, with real prices and a real broker's rules. Pa
 
 ## Features
 
-- **Orbit AI:** 用說的下單: type an order in plain words in search (用 5 萬買台積電零股, 買兩張鴻海, 賣掉一半聯發科) and a tap opens the ticket filled in, worked out by code; 重大訊息白話: a Taiwan stock's filings of the week as rows with one plain AI line, asked once for everyone; 這筆交易學到什麼: a sale that closed a holding, told back from the account's own numbers; 持股新聞: Orbit News' stories that name a stock.
+- **Orbit AI:** 用說的下單: type an order in plain words in search (用 5 萬買台積電零股, 買兩張鴻海, 賣掉一半聯發科) and a tap opens the ticket filled in, worked out by code; 重大訊息白話: a Taiwan stock's filings of the week as rows with one plain AI line, asked once for everyone; 持股新聞: Orbit News' stories that name a stock.
 - **Every market a Taiwan investor reaches:** 上市, 上櫃 and 興櫃 stocks, ETFs, warrants, convertibles, futures and options, 複委託 (US, Hong Kong, Tokyo and more), funds, bonds, forex, gold and crypto, each list complete, 50 rows at a time.
 - **A real broker's rules:** each market's fees, taxes, ticks, price limits, board lots, lunch breaks, holidays and settlement days; US pre- and post-market; circuit breakers.
 - **Orders:** market, limit and stop, quick sizes and a cost preview; whole and odd lots in one tap.

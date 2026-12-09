@@ -16,5 +16,5 @@ To remove a feature on purpose, delete its line here in the same commit and say 
 - 資金 › 你的帳戶: 財富等級, 真相, weekly pay, 急難紓困 — `public/app.js`: `ranksHtml`, `truthTitle`, `nextPayday`, `reliefSheetHtml`
 - 統計 — `public/app.js`: `statsHtml`
 - 用說的下單: an order typed in words in the search fills the ticket — `public/app.js`, `public/lib/sayorder.mjs`: `sayOrderRow`, `readOrder`
-- 這筆交易學到什麼: a sale that closed a holding opens its result and rows from your own numbers (best and worst close while held, the market alongside), with the AI's one line on what it teaches on a tap of its AI button (AI 看這筆交易; never on opening the sheet, Jay 11-14) — `public/app.js`: `openLesson`, `renderLesson`, `askLesson`; `public/lib/lesson.mjs`: `lessonOf`, `lessonFacts`
+- 這筆交易: a sale that closed a holding opens its result and rows from your own numbers (best and worst close while held, the market alongside) — `public/app.js`: `openLesson`, `renderLesson`; `public/lib/lesson.mjs`: `lessonOf`
 - 重大訊息白話: a Taiwan stock's sheet shows its filings of the week as rows, with the AI's one plain line on a tap of each filing's AI button (白話說明; never on opening the stock, Jay 11-14) and the rows it rests on lit — `public/app.js`: `filingsHtml`, `loadFilings`, `tellFiling`; `public/lib/filings.mjs`: `filingsOf`, `rowsShown`
