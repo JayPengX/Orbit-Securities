@@ -20,7 +20,7 @@ import { TW_NAMES } from './lib/twnames.mjs';
 import { twHits, twFirst } from './lib/twsearch.mjs';
 import { readOrder, sharesFor } from './lib/sayorder.mjs';
 import { twCode, filingsPath, filingsOf, shortTitle, rowsShown } from './lib/filings.mjs';
-import { lessonOf, lessonFacts, indexOf as lessonIndex } from './lib/lesson.mjs';
+import { lessonOf, indexOf as lessonIndex } from './lib/lesson.mjs';
 import { afterHours, marginShares, creditAccount, creditCheck, openCredit, bestTier, creditUsed, terms as creditTerms, extendTerm, closeOutPlan, yearOfTrading, dayTradeSellFirst, CREDIT_TIERS, CREDIT_MIN_TRADES, CREDIT_TURNOVER, CREDIT_PROOF } from './lib/credit.mjs';
 import { money, price as fmtPrice, pct, qty as fmtQty, num, compact, dateTime, date as fmtDate, shortDate, clock, weekdayClock, monthYear, setFormatLocale, cleanNumber } from './lib/format.mjs';
 import { lineChart, attachHover, candleChart, attachCandleHover, donut, miniBars, stackBar, SERIES } from './lib/chart.mjs';
@@ -5417,16 +5417,10 @@ function activityRow(e) {
 // Where a record takes you when tapped: its stock's page, the exchange (the
 // two currencies set), the loans, the portfolio, or the Orbit app the money
 // came from (signed in).
-// 這筆交易學到什麼 (the family's AI plan): a sale that closed a holding, its
-// rows worked out from the account (lib/lesson.mjs) with the closes while
-// held and the market alongside; the AI's one line (Orbit-Core 'sec-lesson')
-// lights the rows it rests on. Asked once a sale on this phone.
-const lessonTold = new Map();
+// A sale that closed a holding: its rows worked out from the account (lib/lesson.mjs) with the
+// closes while held and the market alongside. (Its AI line went 12-09, Jay: AI that only says
+// again what the rows show is cut.)
 let lessonNow = null;
-// (The kit's answer drawing, read on a lesson's first opening; till then the plain rows.)
-let kitAI = null;
-// Each row's picture: a glyph on its colour (Jay 11-11: an AI answer is drawn, never text).
-const LESSON_LOOK = { buy: ['plus', 'var(--q-blue)'], sell: ['coin', 'var(--q-orange)'], held: ['clock', 'var(--q-purple)'], high: ['chart', 'var(--q-up)'], low: ['chart', 'var(--q-down)'], market: ['bars', 'var(--q-indigo)'], costs: ['wallet', 'var(--q-gray)'] };
 async function openLesson(id) {
   const c = snap()?.closed.find(x => x.id === id);
   const e = state.account?.events.find(x => x.id === id);
@@ -5434,46 +5428,21 @@ async function openLesson(id) {
   const name = nameOf(c.symbol);
   // (A future's or an option's points in money: its multiplier.)
   const mult = c.kind === 'fut' ? stockMarkets.futureOf(c.symbol)?.mult || 1 : c.kind === 'opt' ? stockMarkets.OPTION.mult : 1;
-  lessonNow = { id, c, e, name, l: lessonOf(c, e, { mult }), asked: false };
+  lessonNow = { id, c, e, name, l: lessonOf(c, e, { mult }) };
   kitSheet('lesson', { detent: 'large', onClose: () => (lessonNow = null) });
   setHead($('lesson'), h(t('lessonTitle')), name);
-  if (!kitAI)
-    import('#kit/ai.mjs').then(
-      m => {
-        kitAI = m;
-        if (lessonNow?.id === id) renderLesson();
-      },
-      () => {}
-    );
   renderLesson();
   const range = historyRange(Date.now() - (c.t - (c.held || 0)));
   const idx = lessonIndex(c.symbol);
   const [own, market] = await Promise.all([fetchChart(c.symbol, range).catch(() => null), idx ? fetchChart(idx, range).catch(() => null) : null]);
   if (lessonNow?.id !== id) return;
   lessonNow.l = lessonOf(c, e, { closes: own?.points || [], market: market?.points || [], mult });
-  lessonNow.ready = true;
   renderLesson();
-}
-// (The AI's line on a tap of its button (Jay 11-14: "never spend a penny on AI on things user
-// didn't interact with"), never on opening the sheet; asked once the chart's figures are in.)
-async function askLesson() {
-  const now = lessonNow;
-  if (!now?.ready || now.asked || lessonTold.has(now.id)) return;
-  const ai = await import('#kit/ai.mjs').catch(() => null);
-  if (!ai?.aiCall || lessonNow !== now) return;
-  now.asked = true;
-  renderLesson();
-  const r = await ai.aiCall('sec-lesson', { facts: lessonFacts(now.l, { name: now.name, currency: now.c.currency }), lang: locale === 'en' ? 'en' : 'zh' }).catch(() => null);
-  if (r?.out?.line) lessonTold.set(now.id, r.out);
-  else ((now.asked = false), toast(ai.aiSays(r?.error)));
-  if (lessonNow === now) renderLesson();
 }
 function renderLesson() {
   const body = $('lesson-body');
   if (!body || !lessonNow) return;
-  const { c, e, l, asked, ready } = lessonNow;
-  const told = lessonTold.get(lessonNow.id);
-  const lit = new Set(told?.mark || []);
+  const { c, l } = lessonNow;
   const cur = c.currency;
   const md = at => shortDate(at);
   const fig = r =>
@@ -5488,12 +5457,11 @@ function renderLesson() {
       costs: [money(r.value, cur), '']
     })[r.id] || ['', ''];
   const pl = l.rows.find(r => r.id === 'pl');
-  const drawn = kitAI?.aiAnswerHtml && lessonAnswerHtml(l, lit, fig, told, asked);
   const rows = l.rows
     .filter(r => r.id !== 'pl')
     .map(r => {
       const [v, sub] = fig(r);
-      return `<div class="fl-row${lit.has(r.id) ? ' on' : ''}"><span class="fl-k">${h(t(`lesson_${r.id}`))}${sub ? `<small>${h(sub)}</small>` : ''}</span><b class="fl-v">${h(v)}</b></div>`;
+      return `<div class="fl-row"><span class="fl-k">${h(t(`lesson_${r.id}`))}${sub ? `<small>${h(sub)}</small>` : ''}</span><b class="fl-v">${h(v)}</b></div>`;
     })
     .join('');
   morph(
@@ -5501,33 +5469,13 @@ function renderLesson() {
     // (The focus card every symbol's sheet opens on, as the detail's and the ticket's: it was a
     // centred number of its own, in no other sheet's look.)
     `${sheetHeroHtml({ badge: symbolBadge(c.symbol), eyebrow: t(c.short ? 'lessonShortResult' : 'lessonResult'), big: money(pl.value, cur, { sign: true }), move: pct(pl.pct), dir: dirClass(pl.value) })}
-    ${
-      drawn ||
-      `${told ? `<p class="fl-line ls-line"><span class="q-ai-mono" aria-hidden="true">${kitUI.icons.ai || kitUI.icons.spark || ''}</span><span>${h(told.line)}</span></p>` : asked ? '<p class="fl-line wait q-skel" aria-hidden="true"></p>' : ''}
-    <div class="fl-card"><div class="fl-rows">${rows}</div></div>`
-    }
-    ${!told && !asked ? `<p class="fl-ask ls-ask" data-ai-only>${aiTapHtml(t('lessonAsk'), `data-action="lesson-ask"${ready ? '' : ' disabled'}`)}</p>` : ''}
-    <p class="foot-note">${h(t('lessonFoot'))}</p>
+    <div class="fl-card"><div class="fl-rows">${rows}</div></div>
     <div class="q-sheet-foot q-sf"><button class="q-btn" type="button" data-action="open" data-symbol="${h(c.symbol)}">${h(t('lessonGo', { name: lessonNow.name }))}</button></div>`
   );
 }
-// The lesson in the kit's answer look: the AI's line (the stock's logo beside it), each row a
-// glyph tile, the rows it rests on lit; while it's asked, the line shimmers over the rows.
-function lessonAnswerHtml(l, lit, fig, told, asked) {
-  const rows = l.rows
-    .filter(r => r.id !== 'pl')
-    .map(r => {
-      const [value, sub] = fig(r);
-      const [g, color] = LESSON_LOOK[r.id] || ['list', 'var(--q-gray)'];
-      return { lead: { glyph: kitUI.icons?.[g] || '', color }, label: t(`lesson_${r.id}`), sub, value, on: lit.has(r.id) };
-    });
-  const logo = logoUrls(lessonNow.c.symbol, 'stock')[0];
-  if (told) return `<div class="ls-aia">${kitAI.aiAnswerHtml({ line: told.line, pic: logo ? { src: logo } : null, sections: [{ rows }] })}</div>`;
-  return `<div class="ls-aia">${asked ? kitAI.aiAnswerWaitHtml?.({ rows: 0 }) || '' : ''}${kitAI.aiAnswerHtml({ sections: [{ rows }] })}</div>`;
-}
 function activityTarget(e) {
   const button = attrs => ['button', `type="button" ${attrs}`];
-  // (A sale that closed a holding: 這筆交易學到什麼, its own numbers told back.)
+  // (A sale that closed a holding: its result and rows, its own numbers told back.)
   if (e.type === 'fill' && snap()?.closed.some(c => c.id === e.id)) return button(`data-action="lesson" data-id="${h(e.id)}"`);
   if (e.symbol && e.type !== 'deposit') return button(`data-action="open" data-symbol="${h(e.symbol)}"`);
   if (e.type === 'fx') return button(`data-action="fx-pair" data-from="${h(e.from)}" data-to="${h(e.to)}"`);
@@ -6192,9 +6140,6 @@ document.addEventListener('click', async event => {
       break;
     case 'filing-ask':
       if (state.detail?.symbol) tellFiling(state.detail.symbol, el.dataset.id);
-      break;
-    case 'lesson-ask':
-      askLesson();
       break;
     case 'filing-more':
       if (filingOpen.has(el.dataset.id)) filingOpen.delete(el.dataset.id);
