@@ -10,6 +10,7 @@
 // institutions only, and offshore funds (境外基金: no open NAV list).
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { cells } from '../../Orbit-Core/fund-nav.js';
 
 const NAV_CSV = 'https://www.sitca.org.tw/MemberK0000/F/03/nav.csv';
 const read = () => {
@@ -21,22 +22,6 @@ const read = () => {
   throw new Error(`couldn't get ${NAV_CSV}`);
 };
 const csv = read();
-
-// One CSV line's cells (a name may hold a comma in quotes).
-function cells(line) {
-  const out = [];
-  let cur = '';
-  let quoted = false;
-  for (const ch of line) {
-    if (ch === '"') quoted = !quoted;
-    else if (ch === ',' && !quoted) {
-      out.push(cur);
-      cur = '';
-    } else cur += ch;
-  }
-  out.push(cur);
-  return out.map(s => s.trim());
-}
 
 const KIND = { AA: 'q', AC: 'y', AB: 'l', AJ: 'u', AE: 'o', AI: 'i', AK: 'i', AD: 'k' };
 const clean = s => String(s || '').normalize('NFKC').replace(/\s+/g, ' ').trim();
