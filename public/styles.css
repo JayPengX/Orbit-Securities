@@ -106,7 +106,6 @@ button.q-tag { border: 0; font-family: inherit; cursor: pointer; }
 .q-tag svg { width: 13px; height: 13px; }
 .q-tile.flag { font-size: 22px; }
 .q-tile.flag.sm { font-size: 18px; }
-.chg-tag { min-width: 64px; justify-content: center; font-variant-numeric: tabular-nums; }
 .chg { font-weight: 500; font-variant-numeric: tabular-nums; }
 .chg.up { color: var(--up); }
 .chg.down { color: var(--down); }
@@ -284,9 +283,6 @@ p.list-more { margin: 0; padding: 14px; border-top: var(--q-hairline) solid var(
 .chart-svg .line.up { stroke: var(--up); }
 .chart-svg .line.down { stroke: var(--down); }
 .chart-svg .line.ref { stroke: var(--q-label-2); stroke-dasharray: 4 4; stroke-width: 1.5; }
-.chart-svg .line.ma1 { stroke: var(--c4); stroke-width: 1.5; }
-.chart-svg .line.ma2 { stroke: var(--c1); stroke-width: 1.5; }
-.chart-svg .line.ma3 { stroke: var(--c7); stroke-width: 1.5; }
 .chart-svg .area { fill: var(--q-label-2); opacity: 0.08; }
 .chart-svg .area.up { fill: var(--up); opacity: 0.1; }
 .chart-svg .area.down { fill: var(--down); opacity: 0.1; }
@@ -294,9 +290,6 @@ p.list-more { margin: 0; padding: 14px; border-top: var(--q-hairline) solid var(
 .chart-svg .end-dot, .chart-svg .hover-dot { fill: var(--q-label-2); stroke: var(--q-surface); stroke-width: 2; }
 .chart-svg :is(.end-dot, .hover-dot).up { fill: var(--up); }
 .chart-svg :is(.end-dot, .hover-dot).down { fill: var(--down); }
-.chart-svg .hover-dot.ma1 { fill: var(--c4); }
-.chart-svg .hover-dot.ma2 { fill: var(--c1); }
-.chart-svg .hover-dot.ma3 { fill: var(--c7); }
 .chart-svg .cross { stroke: var(--q-label-2); stroke-width: 1; stroke-dasharray: 2 3; }
 .chart-svg .candle line { stroke: var(--q-label-2); stroke-width: 1; }
 .chart-svg .candle rect { fill: var(--q-label-2); }
@@ -315,9 +308,6 @@ p.list-more { margin: 0; padding: 14px; border-top: var(--q-hairline) solid var(
 .sw.up { background: var(--up); }
 .sw.down { background: var(--down); }
 .sw.ref { background: repeating-linear-gradient(90deg, var(--q-label-2) 0 4px, transparent 4px 7px); }
-.sw.ma1 { background: var(--c4); }
-.sw.ma2 { background: var(--c1); }
-.sw.ma3 { background: var(--c7); }
 .sw.fin-rev { background: var(--c1); }
 .sw.fin-earn { background: var(--c3); }
 /* Your position: four figures, two a row. */
@@ -657,7 +647,6 @@ a.act-row { color: inherit; }
 .q-stats .q-stat strong { font: var(--q-t-headline); font-weight: 600; overflow: visible; text-overflow: clip; white-space: nowrap; }
 /* Market tag before a symbol, and a currency's letters on its tile (no flag emoji). */
 .mkt-tag { display: inline; margin-right: 6px; color: var(--q-label-2); font-weight: 500; }
-.q-tile .cur-mark { font: 700 14px/1 var(--q-font-rounded); letter-spacing: 0.02em; }
 .q-tile:has(> .cur-flag), .q-tile.soft:has(> .cur-flag) { background: none; }
 .q-tile .cur-flag { width: 100%; height: 100%; border-radius: 50%; }
 /* A setting whose control is wide (漲跌顏色): label above, control full width below. */

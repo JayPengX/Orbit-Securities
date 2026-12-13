@@ -6287,7 +6287,6 @@ document.addEventListener('click', async event => {
       renderTicket();
       break;
     }
-      break;
     case 'opt-to':
       retargetOption(el.dataset.symbol);
       break;
