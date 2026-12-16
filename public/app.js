@@ -182,8 +182,7 @@ let syncTimer;
 function commit(account, { sync = true } = {}) {
   // An account that hasn't traded has the welcome offer (its first trade pays no commission).
   state.account = withWelcome(account);
-  clearTimeout(pushTimer);
-  pushTimer = setTimeout(syncPush, 3000);
+  if (!pushTimer) pushTimer = setTimeout(syncPush, 500);
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
     try {
@@ -200,15 +199,21 @@ function commit(account, { sync = true } = {}) {
 // What to be told while the app is closed (the Worker watches the prices):
 // price alerts and open orders reaching their price, and each monthly plan's
 // day. The app catches up on the rest when it's opened.
+import { alertWatch, liveAlertTag } from './lib/alert-watch.mjs';
 let pushTimer = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && pushTimer) syncPush();
+});
 function syncPush() {
+  clearTimeout(pushTimer);
+  pushTimer = 0;
   const account = state.account;
   if (!account) return;
   const now = Date.now();
   const items = [];
   for (const a of activeAlerts(account)) {
     if (a.hit || BONDS[a.symbol]) continue;
-    items.push({ at: a.since, until: a.since + 30 * 86_400_000, title: t(a.op === 'above' ? 'alertHitAbove' : 'alertHitBelow', { name: nameOf(a.symbol), price: fmtPrice(a.price, state.quotes.get(a.symbol)?.currency) }), body: t('alertNoticeBody'), tag: `alert:${a.id}`, hash: stockHash(a.symbol), kind: 'alert', check: { yahoo: a.symbol, op: a.op, price: a.price } });
+    items.push({ ...alertWatch(a, now), title: t(a.op === 'above' ? 'alertHitAbove' : 'alertHitBelow', { name: nameOf(a.symbol), price: fmtPrice(a.price, state.quotes.get(a.symbol)?.currency) }), body: a.symbol + ' · ' + t('alertNoticeBody'), hash: stockHash(a.symbol), kind: 'alert' });
   }
   for (const o of account.orders.filter(x => x.status === 'open' && !BONDS[x.symbol] && (x.type === 'limit' || x.type === 'stop'))) {
     const price = Number(o.type === 'limit' ? o.limit : o.stop);
@@ -781,8 +786,10 @@ function alertText(a) {
 }
 // The kit's notices (orbit.mjs): a banner while the app is on screen, a
 // system notice when it isn't (once turned on in the account sheet).
-function alertFired(a, { late = false } = {}) {
-  notify(q, { title: alertText(a), body: [t('alertNoticeBody'), late ? dateTime(a.hit.t) : ''].filter(Boolean).join(' · '), tag: `alert:${a.id}:${a.hit?.t || ''}`, hash: stockHash(a.symbol), kind: 'alert' });
+function alertFired(a) {
+  const quote = state.quotes.get(a.symbol);
+  const tag = liveAlertTag(a, quote && isOpen(quote));
+  if (tag) notify(q, { title: alertText(a), body: a.symbol + ' · ' + t('alertNoticeBody'), tag, hash: stockHash(a.symbol), kind: 'alert' });
 }
 // An order filled: a toast on screen, a notice when the app is in the background.
 function filledNotice(text, fill) {
@@ -812,7 +819,7 @@ function marginCallNotice(account, v) {
 }
 
 // Alerts set before the page was closed: checked against the price bars
-// since, so one that went off meanwhile is reported (with when).
+// since. Record historical crossings silently.
 async function checkAlertHistory() {
   const list = activeAlerts(state.account).filter(a => !BONDS[a.symbol]);
   for (const a of list) {
@@ -820,7 +827,6 @@ async function checkAlertHistory() {
       const hit = alertHitInBars(a, await fetchBars(a.symbol, Math.max(a.since, Date.now() - 700 * 86_400_000)));
       if (!hit || !state.account.alerts?.[a.id]?.on) continue;
       commit(markAlertHit(state.account, a.id, hit, Date.now()));
-      alertFired(state.account.alerts[a.id], { late: true });
     } catch {}
   }
 }
