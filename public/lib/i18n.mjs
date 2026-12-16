@@ -721,6 +721,8 @@ export const STRINGS = {
     alertSet: '通知設好了',
     alertGap: '距離現價 {pct}',
     alertsTitle: '到價提醒',
+    alertsWatching: '監看中',
+    alertsRecent: '近 7 天已到價',
 
     planTitle: '定期定額',
     plansNone: '在個股頁設定，每月自動買進。',
@@ -1742,6 +1744,8 @@ export const STRINGS = {
     alertSet: 'Alert set',
     alertGap: '{pct} from now',
     alertsTitle: 'Price alerts',
+    alertsWatching: 'Watching',
+    alertsRecent: 'Reached in the last 7 days',
 
     toastMore: '{n} notifications',
     toastGo: 'View',

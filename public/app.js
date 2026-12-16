@@ -779,7 +779,8 @@ function openStockFromHash() {
   if (!symbol || !state.accountReady) return;
   history.replaceState(null, '', location.pathname + location.search);
   $('loading').hidden = true;
-  if (state.detail?.symbol !== symbol) openDetail(symbol);
+  closeSheets();
+  openDetail(symbol);
 }
 function alertText(a) {
   return t(a.op === 'above' ? 'alertHitAbove' : 'alertHitBelow', { name: nameOf(a.symbol), price: fmtPrice(a.hit?.price ?? a.price, state.quotes.get(a.symbol)?.currency) });
@@ -4214,7 +4215,7 @@ const alertsShown = () => Object.values(state.account?.alerts || {}).filter(a =>
 function alertsHtml() {
   const list = alertsShown();
   if (!list.length) return emptyHtml({ icon: 'bell', tint: TINT.red, title: t('nothingYet'), body: t('alertsNone') });
-  return `<div class="q-rowcard">${list
+  const rows = items => `<div class="q-rowcard">${items
     .map(a => {
       const q = state.quotes.get(a.symbol);
       const gap = q && a.on ? pct(a.price / q.price - 1) : '';
@@ -4225,6 +4226,8 @@ function alertsHtml() {
         ${a.on ? `<button class="q-btn small" type="button" data-action="alert-off" data-id="${h(a.id)}">${h(t('remove'))}</button>` : `<span class="q-tag green">${ico('check')}</span>`}</div>`;
     })
     .join('')}</div>`;
+  const group = (items, label) => items.length ? sectionHtml(t(label), rows(items), { count: String(items.length) }) : '';
+  return group(list.filter(a => a.on), 'alertsWatching') + group(list.filter(a => !a.on), 'alertsRecent');
 }
 
 // A ' · ' line that wraps between its parts, never inside one (an amount left
@@ -6776,7 +6779,11 @@ document.addEventListener('change', event => {
 window.addEventListener('hashchange', () => {
   if (hashStock()) return openStockFromHash();
   const tab = location.hash.slice(1);
-  if (TABS.includes(tab) && tab !== state.tab) showTab(tab);
+  if (TABS.includes(tab)) {
+    closeSheets();
+    showTab(tab);
+    history.replaceState(null, '', location.pathname + location.search);
+  }
 });
 // The same top-right in every Orbit app: help, refresh, then the account.
 topActions(q, { refresh: () => refresh({ list: true }), extra: settingsEl });
