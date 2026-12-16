@@ -2159,6 +2159,7 @@ async function openDetail(symbol) {
     if (q && state.detail?.symbol === symbol && !state.detail.limit) state.detail.limit = state.detail.stop = startPrice(q);
   } catch {}
   if (state.detail?.symbol !== symbol || (fresh && q0 === state.quotes.get(symbol))) return;
+  state.detail.quoteMissing = !state.quotes.get(symbol);
   renderDetail();
   // (Its kind known only now: the line drawn from the quote, the numbers asked.)
   if (state.detail.range === '1d' && !state.detail.chart) loadChart();
@@ -2350,6 +2351,11 @@ function renderDetail() {
         bigCls: limitClass(q),
         innerHtml: chartHtml
       })
+    : d.quoteMissing
+    ? `<div class="q-focus sym-hero">
+      <div class="sym-hero-name">${heroLogo(d.symbol, info)}<span class="q-focus-label">${h(nameOf(d.symbol))}</span></div>
+      <strong class="q-focus-sub" role="status">${h(t('err_noQuote'))}</strong>${chartHtml}
+    </div>`
     : // No price yet: the hero as it will be, its figures shimmering, the chart
       // already in it, so nothing moves when the price lands (was a line of
       // 載入報價中… that the hero then pushed the chart down from).
@@ -3627,7 +3633,7 @@ async function retargetOption(symbol) {
   const d = state.detail;
   if (!d || d.symbol === symbol || !stockMarkets.isOption?.(symbol)) return;
   const q0 = state.quotes.get(symbol);
-  Object.assign(d, { symbol, chart: null, chartError: false, msg: null, held: Boolean(snap()?.positions[symbol]), limit: startPrice(q0), stop: startPrice(q0) });
+  Object.assign(d, { symbol, quoteMissing: false, chart: null, chartError: false, msg: null, held: Boolean(snap()?.positions[symbol]), limit: startPrice(q0), stop: startPrice(q0) });
   track(symbolKeys(symbol), 1);
   renderDetail();
   loadChart();
@@ -3636,6 +3642,7 @@ async function retargetOption(symbol) {
     absorb(await fetchQuotes([symbol]));
   } catch {}
   if (state.detail?.symbol !== symbol) return;
+  d.quoteMissing = !state.quotes.get(symbol);
   if (!d.limit) d.limit = d.stop = startPrice(state.quotes.get(symbol));
   renderDetail();
   if (d.range === '1d' && !d.chart) loadChart();

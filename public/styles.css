@@ -985,6 +985,8 @@ body .q-section-head button.open-now { flex: 0 1 auto; min-width: 0; font: 500 1
   #detail-body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 16px; align-items: start; }
   #detail-body > * { grid-column: 2; min-width: 0; }
   #detail-body > :first-child { grid-column: 1; grid-row: 1 / span 12; position: sticky; top: 64px; margin-top: 0; }
+  /* With no facts or position yet, the chart has the sheet to itself. */
+  #detail-body > :only-child { grid-column: 1 / -1; grid-row: auto; position: static; }
   #detail-body > :nth-child(2) { margin-top: 0; }
   #detail-body > .trade-bar { grid-column: 1 / -1; }
 }

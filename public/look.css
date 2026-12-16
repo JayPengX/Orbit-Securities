@@ -218,3 +218,10 @@ html[data-look='native'] .q-sheet-hero .q-sh-big {
   font-family: var(--nv-display, var(--q-font));
   font-weight: 300;
 }
+
+/* Keep the direction and price in a fixed reading position on a tick. */
+.sc-quote { white-space: nowrap; font-variant-numeric: tabular-nums; text-align: end; }
+@media (prefers-reduced-motion: no-preference) {
+  .sc-quote strong.q-bump { animation: quote-change 180ms ease-out; }
+  @keyframes quote-change { from { opacity: .72; } to { opacity: 1; } }
+}
