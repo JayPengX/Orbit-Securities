@@ -11,3 +11,10 @@ test('rearming gets a new delivery key and active alerts renew daily', () => {
   assert.equal(alertWatch(alert, 41 * day).tag, first.tag);
   assert.notEqual(alertWatch({ ...alert, since: 800 }, 40 * day).tag, first.tag);
 });
+
+test('live notices match the scheduled activation and skip closed or historical hits', async () => {
+  const { liveAlertTag } = await import('../public/lib/alert-watch.mjs');
+  const a = {id:'x', since: 123, hit:{t:456}};
+  assert.equal(liveAlertTag(a, true), alertWatch(a, 456).tag);
+  assert.equal(liveAlertTag(a, false), null);
+});
