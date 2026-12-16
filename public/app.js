@@ -182,8 +182,7 @@ let syncTimer;
 function commit(account, { sync = true } = {}) {
   // An account that hasn't traded has the welcome offer (its first trade pays no commission).
   state.account = withWelcome(account);
-  clearTimeout(pushTimer);
-  pushTimer = setTimeout(syncPush, 3000);
+  if (!pushTimer) pushTimer = setTimeout(syncPush, 500);
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
     try {
@@ -200,15 +199,21 @@ function commit(account, { sync = true } = {}) {
 // What to be told while the app is closed (the Worker watches the prices):
 // price alerts and open orders reaching their price, and each monthly plan's
 // day. The app catches up on the rest when it's opened.
+import { alertWatch } from './lib/alert-watch.mjs';
 let pushTimer = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && pushTimer) syncPush();
+});
 function syncPush() {
+  clearTimeout(pushTimer);
+  pushTimer = 0;
   const account = state.account;
   if (!account) return;
   const now = Date.now();
   const items = [];
   for (const a of activeAlerts(account)) {
     if (a.hit || BONDS[a.symbol]) continue;
-    items.push({ at: a.since, until: a.since + 30 * 86_400_000, title: t(a.op === 'above' ? 'alertHitAbove' : 'alertHitBelow', { name: nameOf(a.symbol), price: fmtPrice(a.price, state.quotes.get(a.symbol)?.currency) }), body: t('alertNoticeBody'), tag: `alert:${a.id}`, hash: stockHash(a.symbol), kind: 'alert', check: { yahoo: a.symbol, op: a.op, price: a.price } });
+    items.push({ ...alertWatch(a, now), title: t(a.op === 'above' ? 'alertHitAbove' : 'alertHitBelow', { name: nameOf(a.symbol), price: fmtPrice(a.price, state.quotes.get(a.symbol)?.currency) }), body: t('alertNoticeBody'), hash: stockHash(a.symbol), kind: 'alert' });
   }
   for (const o of account.orders.filter(x => x.status === 'open' && !BONDS[x.symbol] && (x.type === 'limit' || x.type === 'stop'))) {
     const price = Number(o.type === 'limit' ? o.limit : o.stop);

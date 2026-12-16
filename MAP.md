@@ -133,6 +133,7 @@ Jay's, dated (Taiwan day), newest wins; the family's (the economy, money only he
     expires only once the proxy has answered after its end (`lib/orders.mjs`).
 - **Notices** (the kit's `stock` kinds): `alert`, `fill`, `order`, `margin`,
   `income`. The Worker sends alerts and pay days while the app is closed.
+  Price watches renew on app sync. Each activation has a distinct tag. Background checks include intraday crossings since activation (`lib/alert-watch.mjs`).
   An alert, a plan's day or a dividend opens the stock (`#stock=<symbol>`, `openStockFromHash`).
 - **Offline:** covered (`onlineOnly`); never trades on old prices.
 - **Saved:** gzip (`codec.mjs`) on the Pass (`stock-study-accounts`).
