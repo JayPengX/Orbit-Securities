@@ -182,3 +182,7 @@ A push to `main` tests, stamps versions and deploys to Cloudflare.
 | A fee, tax, spread or rate | The kit's `help.mjs` and `truth.mjs`, `tools/economy.mjs` |
 | The log or replay | Merging, the pool (`applyPool`), `snap.stock`, `stock-check.js` |
 | A Yahoo read | Orbit-Core's Yahoo tiers, `push.js` price checks |
+
+## Adaptive preview
+
+Active watches show symbol, session status, latest quote and its time when available, alongside the threshold and distance.
