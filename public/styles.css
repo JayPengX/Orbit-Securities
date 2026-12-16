@@ -1098,3 +1098,19 @@ body .q-section-head button.open-now { flex: 0 1 auto; min-width: 0; font: 500 1
   font: var(--q-t-caption);
   font-variant-numeric: tabular-nums;
 }
+
+/* Adaptive */
+
+.sym-hero:not(.compact) {
+  background: linear-gradient(125deg,var(--a-tint),var(--q-surface) 78%);
+  border-radius: 20px; padding: 16px; box-shadow: var(--a-depth);
+}
+.sym-hero .q-focus-value { font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
+.sym-hero .sym-hero-name { margin-bottom: 10px; }
+.sym-hero.compact .sym-hero-name { margin-bottom: 2px; }
+.facts-grid { font-variant-numeric: tabular-nums; }
+
+@media (min-width:800px) {
+  .facts-grid { column-gap: 18px; }
+  .sym-hero:not(.compact) { padding-inline: 22px; }
+}
