@@ -134,6 +134,7 @@ Jay's, dated (Taiwan day), newest wins; the family's (the economy, money only he
 - **Notices** (the kit's `stock` kinds): `alert`, `fill`, `order`, `margin`,
   `income`. The Worker sends alerts and pay days while the app is closed.
   Price watches renew on app sync. Each activation has a distinct tag. Background checks include intraday crossings since activation (`lib/alert-watch.mjs`).
+  The alert sheet separates active watches from hits in the last seven days. Historical hits are recorded silently. Notification links dismiss old sheets before opening the target.
   An alert, a plan's day or a dividend opens the stock (`#stock=<symbol>`, `openStockFromHash`).
 - **Offline:** covered (`onlineOnly`); never trades on old prices.
 - **Saved:** gzip (`codec.mjs`) on the Pass (`stock-study-accounts`).
