@@ -1114,3 +1114,13 @@ body .q-section-head button.open-now { flex: 0 1 auto; min-width: 0; font: 500 1
   .facts-grid { column-gap: 18px; }
   .sym-hero:not(.compact) { padding-inline: 22px; }
 }
+
+
+.alert-watch .q-ritem-text { display:grid; gap:4px; min-width:0; }
+.alert-watch .q-ritem-text small { white-space:normal; text-wrap:pretty; font-variant-numeric:tabular-nums; }
+.alert-watch .q-ritem-text .alert-threshold { font-weight:600; color:var(--q-label); }
+.alert-watch .alert-quote { color:var(--q-label-2); }
+.alert-watch .q-tags { margin-top:4px; }
+@media(min-width:840px){
+ .sym-hero .q-focus-value { font-size:clamp(32px,4vw,48px); }
+}
