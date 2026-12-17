@@ -1124,3 +1124,6 @@ body .q-section-head button.open-now { flex: 0 1 auto; min-width: 0; font: 500 1
 @media(min-width:840px){
  .sym-hero .q-focus-value { font-size:clamp(32px,4vw,48px); }
 }
+
+/* Adaptive: a holding's rise or fall is its coloured number alone, no stripe on the row's edge. */
+html[data-app][data-look] .sc-row::after { display: none; }
