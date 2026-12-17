@@ -4218,10 +4218,14 @@ function alertsHtml() {
   const rows = items => `<div class="q-rowcard">${items
     .map(a => {
       const q = state.quotes.get(a.symbol);
-      const gap = q && a.on ? pct(a.price / q.price - 1) : '';
-      return `<div class="q-ritem">${symbolBadge(a.symbol)}
+      const gap = q?.price > 0 && a.on ? pct(a.price / q.price - 1) : '';
+      const market = q && a.on ? t(isOpen(q) ? 'marketOpen' : 'marketClosed') : '';
+      const price = q?.price > 0 && a.on ? fmtPrice(q.price, q.currency) : '';
+      const quote = [a.symbol, market, price, price && q.marketTime ? dateTime(q.marketTime) : ''].filter(Boolean).join(' · ');
+      return `<div class="q-ritem alert-watch">${symbolBadge(a.symbol)}
         <button class="q-ritem-text link-text" type="button" data-action="open" data-symbol="${h(a.symbol)}"><span class="q-ritem-title">${h(nameOf(a.symbol))}</span>
-        <small>${h(a.on ? t(a.op === 'above' ? 'alertWhenAbove' : 'alertWhenBelow', { price: fmtPrice(a.price, q?.currency) }) : t('alertWentOff', { price: fmtPrice(a.hit.price, q?.currency), time: dateTime(a.hit.t) }))}</small>
+        <small class="alert-quote">${h(quote)}</small>
+        <small class="alert-threshold">${h(a.on ? t(a.op === 'above' ? 'alertWhenAbove' : 'alertWhenBelow', { price: fmtPrice(a.price, q?.currency) }) : t('alertWentOff', { price: fmtPrice(a.hit.price, q?.currency), time: dateTime(a.hit.t) }))}</small>
         ${gap ? `<span class="q-tags"><span class="q-tag">${h(t('alertGap', { pct: gap }))}</span></span>` : ''}</button>
         ${a.on ? `<button class="q-btn small" type="button" data-action="alert-off" data-id="${h(a.id)}">${h(t('remove'))}</button>` : `<span class="q-tag green">${ico('check')}</span>`}</div>`;
     })

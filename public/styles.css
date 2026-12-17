@@ -1098,3 +1098,32 @@ body .q-section-head button.open-now { flex: 0 1 auto; min-width: 0; font: 500 1
   font: var(--q-t-caption);
   font-variant-numeric: tabular-nums;
 }
+
+/* Adaptive */
+
+.sym-hero:not(.compact) {
+  background: var(--q-surface);
+  border-radius: 20px; padding: 16px; box-shadow: var(--a-depth);
+}
+.sym-hero .q-focus-value { font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
+.sym-hero .sym-hero-name { margin-bottom: 10px; }
+.sym-hero.compact .sym-hero-name { margin-bottom: 2px; }
+.facts-grid { font-variant-numeric: tabular-nums; }
+
+@media (min-width:800px) {
+  .facts-grid { column-gap: 18px; }
+  .sym-hero:not(.compact) { padding-inline: 22px; }
+}
+
+
+.alert-watch .q-ritem-text { display:grid; gap:4px; min-width:0; }
+.alert-watch .q-ritem-text small { white-space:normal; text-wrap:pretty; font-variant-numeric:tabular-nums; }
+.alert-watch .q-ritem-text .alert-threshold { font-weight:600; color:var(--q-label); }
+.alert-watch .alert-quote { color:var(--q-label-2); }
+.alert-watch .q-tags { margin-top:4px; }
+@media(min-width:840px){
+ .sym-hero .q-focus-value { font-size:clamp(32px,4vw,48px); }
+}
+
+/* Adaptive: a holding's rise or fall is its coloured number alone, no stripe on the row's edge. */
+html[data-app][data-look] .sc-row::after { display: none; }
