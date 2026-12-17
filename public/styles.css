@@ -1102,7 +1102,7 @@ body .q-section-head button.open-now { flex: 0 1 auto; min-width: 0; font: 500 1
 /* Adaptive */
 
 .sym-hero:not(.compact) {
-  background: linear-gradient(125deg,var(--a-tint),var(--q-surface) 78%);
+  background: var(--q-surface);
   border-radius: 20px; padding: 16px; box-shadow: var(--a-depth);
 }
 .sym-hero .q-focus-value { font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
