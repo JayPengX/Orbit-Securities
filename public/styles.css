@@ -56,7 +56,7 @@ input, select { font: inherit; color: inherit; }
 @media (hover: none) and (pointer: coarse) { button:focus-visible, a:focus-visible, [role='button']:focus-visible { outline: none; } }
 [hidden] { display: none !important; }
 h1, h2, h3, p, dl, dd { margin: 0; }
-.page { --q-margin: 16px; padding: 4px 16px calc(40px + var(--q-nav)); }
+.page { padding: 4px var(--q-margin) calc(40px + var(--q-nav)); }
 .notice { margin: 0 0 12px; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--q-orange) 14%, transparent); color: var(--q-orange); font: 600 13px/18px var(--q-font); }
 
 /* ==== Shared pieces ==== */
