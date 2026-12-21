@@ -1530,7 +1530,7 @@ const homeMarkets = () => [
   ...[['crypto', 'BTC-USD'], ['fund', ''], ['gold', 'XAU'], ['fx', 'USDTWD=X']].map(([id, index]) => ({ id, name: L(PRODUCTS.find(p => p.id === id).short), index, tile: productTile(id) })),
   { id: '', name: t('marketMore'), index: '', tile: productTile('all') }
 ];
-// ---- 首頁 (Orbit's own look, Jay 2026-11-03; look.css) ----
+// ---- 首頁 (Orbit's own look, Jay 2026-11-03; styles.css) ----
 // Yours first: one dark card, what you hold and what you starred, each a row with its
 // price and today's move (Taiwan's red up) as coloured text, a thin band of the move's
 // colour at the row's edge; over them how what you hold did today (a percent and the
