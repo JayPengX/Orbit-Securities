@@ -51,7 +51,7 @@ html[data-look='native'] .sc-day small {
   font: 500 13px/18px var(--q-font);
 }
 html[data-look='native'] .sc-day-big {
-  font: 300 40px/46px var(--nv-display);
+  font: 600 40px/46px var(--nv-display);
   letter-spacing: -0.035em;
   white-space: nowrap;
 }
@@ -216,7 +216,7 @@ html[data-look='native'] .q-sheet-hero .q-sh-row .q-tag {
 }
 html[data-look='native'] .q-sheet-hero .q-sh-big {
   font-family: var(--nv-display, var(--q-font));
-  font-weight: 300;
+  font-weight: 600;
 }
 
 /* Keep the direction and price in a fixed reading position on a tick. */
