@@ -55,7 +55,7 @@ const h = kitUI.escHtml;
 const testFlag = name => globalThis.ORBIT_TEST?.flags?.[name];
 const testOwed = () => (testFlag('odFake') ? 12_345 : 0);
 const $ = id => document.getElementById(id);
-const TABS = ['home', 'markets', 'portfolio', 'fx', 'history'];
+const TABS = ['home', 'markets', 'portfolio', 'history'];
 const QUOTE_REFRESH_MS = 45_000;
 const LIST_REFRESH_MS = 90_000;
 const ACTIONS_EVERY_MS = 12 * 3_600_000;
@@ -621,7 +621,7 @@ function afterPrices() {
   loadLendCloses(state.account, now);
   let account = matureDeposits(state.account, now);
   if (lendClosesReady(account, now)) account = matureLending(account, now, { closesOf: lendClosesOf });
-  for (const e of account.events.filter(e => e.type === 'tdend' && !state.account.events.some(x => x.id === e.id))) accountNotice('income', t('tdMatured', { v: money(e.amount + e.net, BASE) }), { tag: e.id, hash: 'fx' });
+  for (const e of account.events.filter(e => e.type === 'tdend' && !state.account.events.some(x => x.id === e.id))) accountNotice('income', t('tdMatured', { v: money(e.amount + e.net, BASE) }), { tag: e.id, hash: 'portfolio' });
   // Filled by the proxy at its own quote (Orbit-Core stock-fill.js; the
   // owner, 2026-10-14): its fills applied here (one from a session the page
   // wasn't open for, dated then, before its order could lapse), the open
@@ -645,7 +645,7 @@ function afterPrices() {
     const placed = place(account, plan, { quote: state.quotes.get(plan.symbol), rates: state.rates, now });
     if (placed.account) {
       account = placed.account;
-      accountNotice('margin', t('toastForced', { name: nameOf(plan.symbol) }), { tone: 'bad', tag: `forced:${plan.symbol}:${now}`, hash: 'fx' });
+      accountNotice('margin', t('toastForced', { name: nameOf(plan.symbol) }), { tone: 'bad', tag: `forced:${plan.symbol}:${now}`, hash: 'portfolio' });
     }
   }
   // 融資 and 融券 past their six months (not extended), any of them without
@@ -655,7 +655,7 @@ function afterPrices() {
     const placed = place(account, plan, { quote: state.quotes.get(plan.symbol), rates: state.rates, valuation: v, now });
     if (placed.account) {
       account = placed.account;
-      accountNotice('margin', t({ due: 'toastTermDue', noCredit: 'toastNoCredit' }[plan.reason] || 'toastDayCover', { name: nameOf(plan.symbol) }), { tone: 'bad', tag: `closeout:${plan.symbol}:${now}`, hash: 'fx' });
+      accountNotice('margin', t({ due: 'toastTermDue', noCredit: 'toastNoCredit' }[plan.reason] || 'toastDayCover', { name: nameOf(plan.symbol) }), { tone: 'bad', tag: `closeout:${plan.symbol}:${now}`, hash: 'portfolio' });
     }
   }
   if (account !== state.account) {
@@ -704,15 +704,15 @@ function afterPrices() {
     // (Also met once the 差額 called is paid in full: callPaid.)
     const c = callState(account.call || null, v, now, stockAccount.callPaid(account, account.call || null, state.rates));
     if (c.event === 'issued') {
-      accountNotice('margin', t('callIssued', { ratio: `${Math.floor(v.ratio * 100)}%`, v: money(c.call.need, BASE), date: dateTime(c.call.due) }), { tone: 'bad', tag: `call:${now}`, hash: 'fx' });
-    } else if (c.event === 'met') accountNotice('margin', t(c.paid ? 'callMetPaid' : 'callMet'), { tag: `callmet:${now}`, hash: 'fx' });
+      accountNotice('margin', t('callIssued', { ratio: `${Math.floor(v.ratio * 100)}%`, v: money(c.call.need, BASE), date: dateTime(c.call.due) }), { tone: 'bad', tag: `call:${now}`, hash: 'portfolio' });
+    } else if (c.event === 'met') accountNotice('margin', t(c.paid ? 'callMetPaid' : 'callMet'), { tag: `callmet:${now}`, hash: 'portfolio' });
     if (c.sell) {
       account = recallAll(account, now);
       for (const plan of callPlan(account, v)) {
         const placed = place(account, plan, { quote: state.quotes.get(plan.symbol), rates: state.rates, now });
         if (placed.account) {
           account = placed.account;
-          accountNotice('margin', t('toastCalledSale', { name: nameOf(plan.symbol) }), { tone: 'bad', tag: `called:${plan.symbol}:${now}`, hash: 'fx' });
+          accountNotice('margin', t('toastCalledSale', { name: nameOf(plan.symbol) }), { tone: 'bad', tag: `called:${plan.symbol}:${now}`, hash: 'portfolio' });
         }
       }
     }
@@ -816,7 +816,7 @@ function marginCallNotice(account, v) {
     localStorage.setItem(STORE.marginNotice, mark);
   } catch {}
   const key = account.call?.need > 0 ? 'noticeMarginBodyOrPaid' : 'noticeMarginBody';
-  accountNotice('margin', t(key, { ratio: `${Math.floor(v.ratio * 100)}%` }), { tone: 'bad', tag: `margin:${mark}`, hash: 'fx' });
+  accountNotice('margin', t(key, { ratio: `${Math.floor(v.ratio * 100)}%` }), { tone: 'bad', tag: `margin:${mark}`, hash: 'portfolio' });
 }
 
 // Alerts set before the page was closed: checked against the price bars
@@ -1571,26 +1571,16 @@ function renderHome() {
   const stars = (state.account ? watched(state.account) : []).filter(s => !positions.some(p => p.symbol === s));
   const mine = [...positions.map(p => nvRow(p.symbol, { tag: `${t('heldTag')} ${Math.abs(p.qty) < 1 ? Number(Math.abs(p.qty).toPrecision(3)) : fmtQty(Math.abs(p.qty))} ${unitOf(p.symbol)}` })), ...stars.map(s => nvRow(s))];
   const SHOWN = 6;
-  // The account's value, and how it moved today (held at yesterday's close against now).
-  const dayAmt = v ? v.dayChange || 0 : 0;
-  const before = v ? v.netWorth - dayAmt : 0;
-  const dayRaw = before ? dayAmt / Math.abs(before) : 0;
-  // (Under 0.005%, or under a dollar: flat, no arrow.)
-  const dayPct = Math.abs(dayRaw) < 5e-5 || Math.abs(dayAmt) < 0.5 ? 0 : dayRaw;
-  // (A holding with no price read yet, or its source down: the day is unknown, a dash, never a made-up 0.)
-  const dayKnown = !v?.stale?.length;
-  const head = v
-    ? `<button class="sc-day" type="button" data-action="goto" data-tab="portfolio"><small>${h(t('netWorth'))}</small><strong class="sc-day-big num" data-q-live="nv:worth">${h(money(v.netWorth, BASE))}</strong><span class="sc-day-amt num ${dayKnown ? dirClass(dayPct) : 'flat'}">${h(dayWord(v))} ${dayKnown ? `${arrow(dayPct)}${h(money(Math.abs(dayAmt), BASE))} · ${h(pct(Math.abs(dayPct)).replace(/^[+-]/, ''))}` : '—'}</span></button>`
-    : '';
-  // 我的 opens on 總資產 even before anything is held or starred (no empty-holdings card: MAP 10-31, 11-03).
-  const mineRows = mine.length ? `<div class="q-rowcard sc-rows">${mine.slice(0, nvMineOpen ? mine.length : SHOWN).join('')}</div>` : '';
-  const mineCard = v
+  // 總資產 first, as the hero, even before anything is held or starred (no empty-holdings card:
+  // MAP 10-31, 11-03); then 我的, the rows.
+  const mineRows = mine.length
     ? sectionHtml(
         L({ zh: '我的', en: 'Mine' }),
-        `<div class="q-card sc-mine-card">${head}${mineRows}</div>${mine.length > SHOWN ? kitUI.moreHtml({ more: L({ zh: `再看 ${mine.length - SHOWN} 檔`, en: `${mine.length - SHOWN} more` }), less: L({ zh: '收起', en: 'Less' }), open: nvMineOpen, attr: 'data-action="nv-mine"' }) || '' : ''}`,
-        { count: mine.length || '', cls: 'sc-mine' }
+        `<div class="q-rowcard sc-rows">${mine.slice(0, nvMineOpen ? mine.length : SHOWN).join('')}</div>${mine.length > SHOWN ? kitUI.moreHtml({ more: L({ zh: `再看 ${mine.length - SHOWN} 檔`, en: `${mine.length - SHOWN} more` }), less: L({ zh: '收起', en: 'Less' }), open: nvMineOpen, attr: 'data-action="nv-mine"' }) || '' : ''}`,
+        { count: mine.length, cls: 'sc-mine' }
       )
     : '';
+  const mineCard = v ? `${worthHeroHtml(v)}${mineRows}` : '';
   // Every market as a compact row: its name, its index's level, the index's day.
   const mkts = homeMarkets().map(m => {
     const q = m.index ? state.quotes.get(m.index) : null;
@@ -1623,6 +1613,25 @@ function renderHome() {
   const ipoEvents = `${ipoHtml()}${eventsHtml}`;
   const wide = document.documentElement.classList.contains('q-wide');
   morph(box, `${hero}${wide ? `<div class="q-cols sc-home"><div class="sc-col">${mineCard}${markets}${ipoEvents}</div><div class="sc-col">${moversPicks}</div></div>` : `<div class="sc-home sc-one">${mineCard}${markets}${moversPicks}${ipoEvents}</div>`}`);
+}
+
+// 首頁's hero (Jay 11-03 the home opens on 總資產; 12-22 a hero): the account's value and how
+// it moved today, held at yesterday's close against now. A tap opens 資產. (The day's words
+// are the hero's own colour, its arrow saying which way: red or green text on the card
+// was unreadable.)
+function worthHeroHtml(v) {
+  const dayAmt = v.dayChange || 0;
+  const before = v.netWorth - dayAmt;
+  const dayRaw = before ? dayAmt / Math.abs(before) : 0;
+  // (Under 0.005%, or under a dollar: flat, no arrow.)
+  const dayPct = Math.abs(dayRaw) < 5e-5 || Math.abs(dayAmt) < 0.5 ? 0 : dayRaw;
+  // (A holding with no price read yet, or its source down: the day is unknown, a dash, never a made-up 0.)
+  const dayKnown = !v.stale?.length;
+  return `<button class="q-hero-card q-press sc-hero" type="button" data-action="goto" data-tab="portfolio">
+    <span class="q-hc-eyebrow">${ico('wallet')}<span>${h(t('netWorth'))}</span></span>
+    <strong class="q-hc-big num" data-q-live="nv:worth">${h(money(v.netWorth, BASE))}</strong>
+    <p class="q-hc-sub num">${h(dayWord(v))} ${dayKnown ? `${arrow(dayPct)}${h(money(Math.abs(dayAmt), BASE))} · ${h(pct(Math.abs(dayPct)).replace(/^[+-]/, ''))}` : '—'}</p>
+  </button>`;
 }
 
 // ---- 新股申購 (lib/ipo.mjs) ----
@@ -1864,13 +1873,38 @@ function renderMarkets() {
   if (state.query) return renderSearch();
   if (state.category === 'watch' && !watched(state.account).length) state.category = null;
   const sub = state.category ? subOf(state.category) : null;
-  if (!sub) return morph(box, `${productBar('')}${overviewHtml()}`);
+  if (!sub) return morph(box, `${productBar('')}${marketHeroHtml(heroIndexOf(null))}${overviewHtml()}`);
   const product = productOf(sub.product);
   const subs =
     product.subs.length > 1
       ? `<div class="q-chips q-texttabs bleed sub-chips">${product.subs.map(s => `<button class="q-chip" type="button" data-action="sub" data-id="${h(s.id)}" aria-pressed="${s.id === sub.id}">${SUB_FLAGS[s.id] ? `<img class="chip-flag" src="flags/${FLAGS[SUB_FLAGS[s.id]]}.svg" alt="" onerror="this.remove()">` : ''}${h(L(s))}</button>`).join('')}</div>`
       : '';
-  morph(box, `${productBar(product.id)}${subs}${sub.view === 'opt' ? optChainHtml() : listHtml(sub)}`);
+  morph(box, `${productBar(product.id)}${subs}${sub.view === 'opt' ? optChainHtml() : `${marketHeroHtml(heroIndexOf(sub))}${listHtml(sub)}`}`);
+}
+// 市場's hero (Jay 12-22 "an index is the hero"): on 總覽 the index of the market trading now
+// (Taiwan's, else the US's, Japan's, Hong Kong's; Taiwan's when none is), on a list its
+// market's (台股 加權指數, 美股 標普500, 加密 BTC, 黃金, 外匯 美元/新台幣); a list with no index
+// of its own (基金, 債券, 期權) has none.
+function heroIndexOf(sub) {
+  if (!sub) return OPEN_MARKETS.find(([id, sym]) => id !== 'crypto' && state.quotes.get(sym) && isOpen(state.quotes.get(sym), Date.now()))?.[1] || '^TWII';
+  const flag = SUB_FLAGS[sub.id];
+  return (flag && COUNTRIES.find(c => c.flag === flag)?.index) || { tw: '^TWII', crypto: 'BTC-USD', gold: 'XAU', fx: 'USDTWD=X' }[sub.product] || '';
+}
+// The index's level, its day in points and per cent, and whether it trades now; a tap opens its
+// page. 外匯's is the exchange's way in: 換匯 and the bank's board on it (rates live here, 12-22).
+function marketHeroHtml(sym) {
+  if (!sym) return '';
+  const q = state.quotes.get(sym);
+  const p = q && Number.isFinite(q.pct) ? q.pct : null;
+  const pts = p != null && q.price ? Math.abs((q.price * p) / (1 + p)) : null;
+  const open = q && (testFlag('mktOpen') ? testFlag('mktOpen') === 'open' : isOpen(q, Date.now()));
+  const sub = q ? [p == null ? '' : `${arrow(p)}${qAmt(q, pts)} · ${pct(Math.abs(p)).replace(/^[+-]/, '')}`, t(open ? 'marketOpen' : 'marketClosed')].filter(Boolean).join(' · ') : t('loadingQuote');
+  const inner = `<span class="q-hc-eyebrow">${ico(sym === 'USDTWD=X' ? 'exchange' : 'chart')}<span>${h(nameOf(sym, q))}</span></span>
+    <strong class="q-hc-big num" data-q-live="tile:${h(sym)}">${q ? h(qPrice(q)) : '…'}</strong>
+    <p class="q-hc-sub num">${h(sub)}</p>`;
+  if (sym === 'USDTWD=X')
+    return `<div class="q-hero-card mk-hero">${inner}<div class="q-hc-row"><button class="q-hc-btn q-press" type="button" data-action="fx-open">${h(t('fxTitle'))}</button><button class="q-hc-btn ghost q-press" type="button" data-action="tool" data-tool="rates">${h(t('ratesBoard'))}</button></div></div>`;
+  return `<button class="q-hero-card q-press mk-hero" type="button" data-action="open" data-symbol="${h(sym)}">${inner}</button>`;
 }
 // A list, the same for every product: its rows fifty at a time, its count by its title.
 function listHtml(sub) {
@@ -1894,7 +1928,8 @@ function listHtml(sub) {
 }
 // 總覽: the indexes, every product with what it holds, and today's movers.
 function overviewHtml() {
-  const idx = MARKET_INDEXES.map(sym => {
+  const lead = heroIndexOf(null);
+  const idx = MARKET_INDEXES.filter(sym => sym !== lead).map(sym => {
     const q = state.quotes.get(sym);
     return `<button class="q-rail-card idx-card q-press" type="button" data-action="open" data-symbol="${h(sym)}">
       <small>${h(nameOf(sym, q))}</small>
@@ -3988,7 +4023,7 @@ function renderPortfolio() {
   const hero = `<div class="q-focus pf-hero">
     <span class="q-focus-label">${h(view === 'pl' ? t('totalReturn') : t('netWorth'))}${incomplete ? ` <span class="hc-note">${h(t('pricesLoading'))}</span>` : ''}</span>
     <strong class="q-focus-value num" data-q-live="pf:${view}">${h(view === 'pl' ? money(v.totalReturn, BASE, { sign: true }) : money(v.netWorth, BASE))}</strong>
-    <span class="q-focus-sub num"><span class="${dirClass(v.totalReturn)}">${h(arrow(v.totalReturn))}${h(pct(v.totalReturnPct))}</span> · ${h(t('putIn'))} ${h(money(v.deposits, BASE))}</span>
+    <span class="q-focus-sub num">${h(arrow(v.totalReturn))}${h(pct(Math.abs(v.totalReturnPct)).replace(/^[+-]/, ''))} · ${h(t('putIn'))} ${h(money(v.deposits, BASE))}</span>
     <div id="nw-chart" class="hc-chart" data-own></div>
     <div class="q-seg" role="group">${['pl', 'nw'].map(k => `<button type="button" data-action="nw-view" data-v="${k}" aria-pressed="${view === k}">${h(t(`nwView_${k}`))}</button>`).join('')}</div>
   </div>`;
@@ -4006,35 +4041,38 @@ function renderPortfolio() {
         cls: 'pf-held'
       })
     : sectionHtml(t('positions'), emptyHtml({ icon: 'chart', tint: TINT.gray, title: t('noPositions'), go: t('goTrade'), attrs: 'data-action="goto" data-tab="markets"' }), { cls: 'pf-held' });
-  morph(
-    box,
-    // (Wide: the account down the left, the positions beside it, styles.css .pf-cols.)
-    `<div class="pf-cols">${hero}
-    ${overdraftHtml(v)}
-    ${marginCardHtml(v)}
-    ${held}
-    ${cashHtml(v)}
-    ${moreHtml(v)}</div>`
-  );
+  // What's held and its tools, then the money: 現金 with 換匯, 融資與理財, 你的帳戶 (資金 folded in, Jay 12-22).
+  // A phone reads one flow; wide, the return and what's held down the left, the money beside it.
+  const top = `${hero}${overdraftHtml(v)}${marginCardHtml(v)}${held}${moreHtml(v)}`;
+  const money_ = `${cashHtml(v)}${moneyToolsHtml(v)}${acctHtml()}`;
+  const wide = document.documentElement.classList.contains('q-wide');
+  morph(box, wide ? `<div class="q-cols pf-board"><div class="pf-col">${top}</div><div class="pf-col">${money_}</div></div>` : `<div class="pf-one">${top}${money_}</div>`);
   renderNetWorthChart(v, s);
 }
 
-// Cash: each currency's wallet (what's spendable; held for orders and still
-// settling as tags), the loans, and the next pay. The NT$ wallet is the Orbit balance itself.
-function cashHtml(v) {
+// The wallets as 現金 shows them: each currency's (the futures account's money, a pocket of the
+// NT$, out of it), what's held for orders in each, and what's spendable now in NT$ (the tab's line).
+function walletsOf(v) {
   const avail = available(state.account, snap());
-  const unsettledNow = unsettled(state.account);
-  const settleAt = settlesBy(state.account);
-  // (The futures account's money is a pocket of the NT$: its own row, not held for orders.)
   const fut = snap()?.futSplit ? Math.max(0, snap().futCash || 0) : 0;
   const cash = v.cash.map(c => (fut && c.currency === BASE ? { ...c, amount: c.amount - fut, twd: c.twd - fut } : c));
   const heldFor = c => Math.max(0, c.amount - (avail.cash[c.currency] ?? c.amount));
-  const heldTWD = cash.reduce((sum, c) => sum + (c.amount ? (heldFor(c) / c.amount) * c.twd : 0), 0);
+  const free = cash.reduce((sum, c) => sum + (c.amount ? ((c.amount - heldFor(c)) / c.amount) * c.twd : 0), 0);
+  return { cash, fut, heldFor, free };
+}
+// Cash: each currency's wallet (what's spendable; held for orders and still
+// settling as tags), the loans, and the next pay. The NT$ wallet is the Orbit balance itself.
+function cashHtml(v) {
+  const unsettledNow = unsettled(state.account);
+  const settleAt = settlesBy(state.account);
+  const { cash, fut, heldFor } = walletsOf(v);
   const futRow = fut || v.futMarginTWD > 0 ? `<button class="q-ritem chevron wallet" type="button" data-action="tool" data-tool="futacct">${tileHtml(ico('chart'), TINT.indigo, 'soft flag')}<span class="q-ritem-text"><span class="q-ritem-title">${h(t('futWallet'))}</span><small class="q-fit">${h(t('futWalletSub'))}</small></span><span class="q-ritem-end"><strong class="num">${h(money(fut, BASE))}</strong></span></button>` : '';
   const rows = cash.map(c => walletRow(c, heldFor(c), unsettledNow[c.currency] || 0, settleAt[c.currency])).join('') + futRow;
   const pay = `<div class="q-ritem">${tileHtml(ico('calendar'), TINT.green)}<span class="q-ritem-text"><span class="q-ritem-title">${h(t('weeklyPay'))}</span><small>${h(shortDate(orbitPayday(Date.now())))}</small></span><span class="q-ritem-end"><strong class="num">+${h(money(paydayFor(state.wallet), BASE))}</strong></span></div>`;
+  // (The total spendable is in the title's line; the head's one action, 換匯: the old 資金's exchange, a sheet.)
   return sectionHtml(t('cash'), `<div class="q-rowcard wallets">${rows}${v.loans.map(loanWalletRow).join('')}${pay}</div>`, {
-    side: `<strong class="sec-value num">${h(money(v.cashTWD - heldTWD, BASE))}</strong>`,
+    more: t('fxTitle'),
+    moreAction: 'data-action="fx-open"',
     cls: 'pf-cash'
   });
 }
@@ -4047,16 +4085,19 @@ function moreHtml(v) {
   const alerts = Object.values(state.account.alerts || {}).filter(a => a.on);
   const open = state.account.orders.filter(o => o.status === 'open').length;
   const top = topGroup(v);
-  const row = (tool, glyph, color, title, value, small = '') =>
-    `<button class="q-ritem chevron" type="button" data-action="tool" data-tool="${tool}">${tileHtml(glyph, color)}<span class="q-ritem-text"><span class="q-ritem-title">${h(title)}</span>${small ? `<small>${h(small)}</small>` : ''}</span>${value}</button>`;
-  const rows = [
-    row('alloc', ico('grid'), TINT.indigo, t('allocation'), '', top ? `${top[0]} ${pct(top[1], { digits: 0, sign: false })}` : ''),
-    inc.total || soon.length ? row('income', ico('coin'), TINT.orange, t('incomeTitle'), inc.last12 >= 0.5 || !soon.length ? `<span class="q-ritem-end"><strong class="num">${h(money(inc.last12, BASE))}</strong></span>` : `<span class="q-ritem-end"><strong class="num">+${h(money(soon.reduce((a, x) => a + x.net, 0), BASE))}</strong></span>`, soon.length ? t('incomeNextOn', { date: shortDate(soon[0].t) }) : t('income12')) : '',
-    plans.length || plansEnded().length ? row('plans', ico('calendar'), TINT.teal, t('plansTitle'), `<span class="q-tag">${plans.length}</span>`) : '',
-    alerts.length || alertsShown().length ? row('alerts', ico('bell'), TINT.red, t('alertsTitle'), `<span class="q-tag">${alerts.length}</span>`) : '',
-    open ? `<button class="q-ritem chevron" type="button" data-action="hview-go" data-view="orders">${tileHtml(ico('list'), TINT.blue)}<span class="q-ritem-text"><span class="q-ritem-title">${h(t('openOrders'))}</span></span><span class="q-ritem-value">${open}</span></button>` : ''
-  ].join('');
-  return sectionHtml(t('moreTitle'), `<div class="q-rowcard">${rows}</div>`, { cls: 'pf-more' });
+  const tool = id => ({ action: 'tool', tool: id });
+  const incomeNow = inc.last12 >= 0.5 || !soon.length;
+  return sectionHtml(
+    t('moreTitle'),
+    toolTiles([
+      { icon: 'grid', color: TINT.indigo, name: t('allocation'), line: top ? `${top[0]} ${pct(top[1], { digits: 0, sign: false })}` : t('noPositions'), data: tool('alloc') },
+      inc.total || soon.length ? { icon: 'coin', color: TINT.orange, name: t('incomeTitle'), value: incomeNow ? compactMoney(inc.last12, BASE) : `+${compactMoney(soon.reduce((a, x) => a + x.net, 0), BASE)}`, line: soon.length ? t('incomeNextOn', { date: shortDate(soon[0].t) }) : t('income12'), data: tool('income') } : null,
+      plans.length || plansEnded().length ? { icon: 'calendar', color: TINT.teal, name: t('plansTitle'), value: plans.length, line: compactMoney(plans.reduce((a, x) => a + Number(x.amount || 0), 0), BASE), data: tool('plans') } : null,
+      alerts.length || alertsShown().length ? { icon: 'bell', color: TINT.red, name: t('alertsTitle'), value: alerts.length, line: t('alertsOnSub'), data: tool('alerts') } : null,
+      open ? { icon: 'list', color: TINT.blue, name: t('openOrders'), value: open, line: t('evOrdersShort'), data: { action: 'hview-go', view: 'orders' } } : null
+    ]),
+    { cls: 'pf-more' }
+  );
 }
 // The biggest part of the account by kind, and its share.
 function topGroup(v) {
@@ -4553,37 +4594,36 @@ const currencySelect = (id, selected) => `<span class="fx-cur"><span class="fx-c
 // ---- 資金: exchange, the rates, 融資 and 理財 --------------------------------------------------
 // The exchange leads (the hero, on the app's colour); the rates and the
 // money tools below it, each tool a sheet of its own.
-function renderFx() {
-  const box = $('fx-body');
-  const over = `<span class="q-tag ${state.fxOpen ? 'green' : 'orange'}">${h(state.fxOpen ? t('fxOpenTag') : t('fxClosedTag'))}</span>`;
-  if (!state.account || !snap()) return morph(box, `<div class="q-skel-lines" role="status"><i class="q-skel"></i><i class="q-skel"></i><i class="q-skel"></i><i class="q-skel"></i></div>`);
-  const v = valuation();
-  const rates = Object.keys(CURRENCIES).filter(c => c !== BASE);
-  morph(
-    box,
-    // (Wide: the exchange and the rates on the left, the money tools and the account beside them.)
-    `<div class="q-cols fx-cols"><div>${exchangeHtml()}
-    ${v.margin !== 'ok' || state.account.call ? `<button class="callout bad" type="button" data-action="tool" data-tool="loans">${h(t('maintenance'))} ${h(pct(v.ratio, { digits: 0, sign: false }))} · ${h(t(`margin_${v.margin}`))}</button>` : ''}
-    ${sectionHtml(t('fxViewRates'), `<div class="q-rowcard rates">${rates.slice(0, 6).map(c => rateRow(c)).join('')}</div>`, { more: t('seeAll'), moreAction: 'data-action="tool" data-tool="rates"', side: over, cls: 'fx-rates' })}</div>
-    <div>${sectionHtml(t('moneyTools'), moneyToolsHtml(v))}
-    ${sectionHtml(t('acctTitle'), acctHtml())}</div></div>`
+// 資產's tools, each a tile with its live figure (the kit's tileGrid; 2 across on a phone, more
+// wide). An older kit (its first week) draws them as the rows they were.
+function toolTiles(items) {
+  const list = items.filter(Boolean);
+  const attrs = d => Object.entries(d).map(([k, x]) => ` data-${k}="${h(x)}"`).join('');
+  return (
+    kitUI.tileGridHtml?.(list, { cls: 'pf-tiles' }) ||
+    `<div class="q-rowcard">${list.map(it => `<button class="q-ritem chevron" type="button"${attrs(it.data)}>${tileHtml(typeof it.icon === 'string' && it.icon.startsWith('<') ? it.icon : ico(it.icon), it.color)}<span class="q-ritem-text"><span class="q-ritem-title">${h(it.name)}</span><small class="num">${h(it.line || '')}</small></span>${it.value !== undefined && it.value !== '' ? `<span class="q-ritem-value">${h(it.value)}</span>` : ''}</button>`).join('')}</div>`
   );
 }
-
-// 融資・信用帳戶・定存・借券出借: a row each, its figure on the right.
+// 融資與理財 (once 資金's): 融資, 信用帳戶, 期貨保證金專戶, 定存, 借券出借, 開戶與交易資格, each a tile.
 function moneyToolsHtml(v) {
   const credit = creditAccount(state.account, Date.now());
   const nLend = v.positions.filter(p => !p.short && lendable(p.market, p.kind)).length;
   const best = Math.max(...TD_TERMS.map(x => tdRate(x.months)));
-  const row = (tool, glyph, color, title, small, end) => `<button class="q-ritem chevron" type="button" data-action="tool" data-tool="${tool}">${tileHtml(glyph, color)}<span class="q-ritem-text"><span class="q-ritem-title">${h(title)}</span><small class="num">${h(small)}</small></span>${end}</button>`;
-  return `<div class="q-rowcard">
-    ${row('loans', svgIcon('bank'), TINT.indigo, t('fxViewLoans'), v.debtTWD > 0 ? `${t('borrowed')} ${money(v.debtTWD, BASE)}` : t('noLoans'), v.debtTWD > 0 ? `<span class="q-tag ${v.margin === 'ok' ? 'green' : 'red'} num">${h(t('ratioShort'))} ${h(pct(v.ratio, { digits: 0, sign: false }))}</span>` : '')}
-    ${stockAccess.ACCESS_KEYS ? row('access', ico('shield'), TINT.blue, t('accessTitle'), t('accessOpenN', { n: stockAccess.ACCESS_KEYS.filter(k => stockAccess.accessState(state.account, k, Date.now()).open).length, of: stockAccess.ACCESS_KEYS.length }), '') : ''}
-    ${row('credit', ico('key'), TINT.purple, t('creditTitle'), credit.open ? t('creditLimitIs', { v: compactMoney(credit.limit, BASE) }) : t('creditClosed'), credit.open ? `<span class="q-tag green">${h(t('creditOpenTag'))}</span>` : '')}
-    ${snap()?.futSplit ? row('futacct', ico('chart'), TINT.indigo, t('futAcctTitle'), v.futCash > 0 || v.futMarginTWD > 0 ? t('futEquityIs', { v: money(v.futEquity, BASE) }) : t('futAcctEmpty'), v.futCall ? `<span class="q-tag red">${h(t('futCallTag'))}</span>` : '') : ''}
-    ${row('td', svgIcon('lock'), TINT.green, t('tdTitle'), v.savedTWD > 0 ? money(v.savedTWD, BASE) : t('tdBestRate', { rate: pct(best, { digits: 2, sign: false }) }), (v.tds || []).length ? `<span class="q-tag">${(v.tds || []).length}</span>` : '')}
-    ${row('lend', svgIcon('hand'), TINT.orange, t('lendTitle'), v.lendIncome > 0 ? `+${money(v.lendIncome, BASE)}` : t('lendableN', { n: nLend }), (v.lent || []).filter(l => !l.back).length ? `<span class="q-tag">${(v.lent || []).filter(l => !l.back).length}</span>` : '')}
-  </div>`;
+  const lentNow = (v.lent || []).filter(l => !l.back).length;
+  const keys = stockAccess.ACCESS_KEYS || [];
+  const tool = id => ({ action: 'tool', tool: id });
+  return sectionHtml(
+    t('moneyTools'),
+    toolTiles([
+      { icon: svgIcon('bank'), color: v.margin === 'ok' ? TINT.indigo : TINT.red, name: t('fxViewLoans'), value: v.debtTWD > 0 ? compactMoney(v.debtTWD, BASE) : '', line: v.debtTWD > 0 ? `${t('ratioShort')} ${pct(v.ratio, { digits: 0, sign: false })}` : t('noLoans'), data: tool('loans') },
+      { icon: 'key', color: TINT.purple, name: t('tileCredit'), line: credit.open ? t('creditLimitIs', { v: compactMoney(credit.limit, BASE) }) : t('creditClosed'), data: tool('credit') },
+      snap()?.futSplit ? { icon: 'chart', color: v.futCall ? TINT.red : TINT.indigo, name: t('tileFut'), line: v.futCall ? t('futCallTag') : v.futCash > 0 || v.futMarginTWD > 0 ? t('futEquityIs', { v: compactMoney(v.futEquity, BASE) }) : t('futAcctEmpty'), data: tool('futacct') } : null,
+      { icon: svgIcon('lock'), color: TINT.green, name: t('tdTitle'), value: (v.tds || []).length || '', line: v.savedTWD > 0 ? compactMoney(v.savedTWD, BASE) : t('tdBestRate', { rate: pct(best, { digits: 2, sign: false }) }), data: tool('td') },
+      { icon: svgIcon('hand'), color: TINT.orange, name: t('tileLend'), value: lentNow || '', line: v.lendIncome > 0 ? `+${compactMoney(v.lendIncome, BASE)}` : t('lendableN', { n: nLend }), data: tool('lend') },
+      keys.length ? { icon: 'shield', color: TINT.blue, name: t('tileAccess'), line: t('accessOpenN', { n: keys.filter(k => stockAccess.accessState(state.account, k, Date.now()).open).length, of: keys.length }), data: tool('access') } : null
+    ]),
+    { cls: 'pf-money' }
+  );
 }
 
 // ---- The account's money (the Pass holds none: it's all here) -------------------------
@@ -4604,16 +4644,19 @@ function rankOf(w) {
 // Relief is asked on what's owned, at cost (the Worker's own count, eco.js).
 const reliefWorth = w => poolBalance(w) + (Number(w?.snap?.stock?.held) || 0);
 
-// 你的帳戶 on 資金: relief when it's needed, wealth levels, 真相.
+// 你的帳戶 on 資產 (once 資金's): 急難紓困 when it's needed, then 財富等級 and 真相 as tiles.
 function acctHtml() {
   const w = passWallet();
   const { worth, at, next } = rankOf(w);
-  const row = (tool, glyph, color, title, small, end = '') => `<button class="q-ritem chevron" type="button" data-action="tool" data-tool="${tool}">${tileHtml(glyph, color)}<span class="q-ritem-text"><span class="q-ritem-title">${h(title)}</span><small class="num">${h(small)}</small></span>${end}</button>`;
   const relief = reliefWorth(w) < RELIEF.under ? `<button class="callout" type="button" data-action="tool" data-tool="relief">${h(t('reliefCallout', { v: money(RELIEF.under, BASE) }))}</button>` : '';
-  return `${relief}<div class="q-rowcard">
-    ${row('ranks', ico('trophy'), TINT.orange, t('ranksTitle'), `${rankName(WEALTH_RANKS[at])}${next ? ` · ${t('rankToGo', { v: money(next.min - worth, BASE) })}` : ''}`)}
-    ${row('truth', ico('spark'), TINT.teal, t('truthTitle'), t('truthSub'))}
-  </div>`;
+  return sectionHtml(
+    t('acctTitle'),
+    `${relief}${toolTiles([
+      { icon: 'trophy', color: TINT.orange, name: t('ranksTitle'), line: next ? t('rankToGo', { v: compactMoney(next.min - worth, BASE) }) : rankName(WEALTH_RANKS[at]), data: { action: 'tool', tool: 'ranks' } },
+      { icon: 'book', color: TINT.teal, name: t('truthTitle'), line: t('truthSub'), data: { action: 'tool', tool: 'truth' } }
+    ])}`,
+    { cls: 'pf-acct' }
+  );
 }
 
 // 急難紓困 (a sheet, its hero the amount): ask for it, or why not now, and the rules.
@@ -4699,8 +4742,8 @@ function truthHtml() {
     )}`;
 }
 
-// The exchange, as the tab's hero: what you pay over what you get, the rate
-// and its cost as tags, one button.
+// 換匯 (a sheet, from 現金, a wallet, 市場 › 外匯, a rate, an order): what you pay over what
+// you get on a card in the app's colour, the rate and its cost, one button.
 function exchangeHtml() {
   const f = state.fx;
   const s = snap();
@@ -4763,7 +4806,7 @@ const fxDeclare = (from, to, amount, received) => Boolean(stockAccess.fxNeedsDec
 function ratesHtml() {
   return `<div class="rates-board">
     <div class="rates-head"><span>${h(t('ratesCurrency'))}</span><span>${h(t('bankBuys'))}</span><span>${h(t('bankSells'))}</span><span>${h(t('ratesChange'))}</span></div>
-    <div class="q-rowcard">${Object.keys(CURRENCIES).filter(c => c !== BASE).map(c => rateRow(c, true)).join('')}</div>
+    <div class="q-rowcard">${Object.keys(CURRENCIES).filter(c => c !== BASE).map(c => rateRow(c)).join('')}</div>
   </div>
   <button class="q-btn tinted block" type="button" data-action="fx-trade">${h(t('fxTradeButton'))}</button>`;
 }
@@ -4784,23 +4827,18 @@ function fxPayAmount() {
   return amountFor(f.from, f.to, typed, state.rates, state.fxOpen) || 0;
 }
 
-// A currency's rate: its flag, what the bank sells it for, today's move
-// (the board's four columns in the sheet).
-function rateRow(c, board = false) {
+// A currency's row on the bank's board (a sheet): its code and name, what the bank buys and
+// sells it for, today's move. A row opens 換匯 for that currency.
+function rateRow(c) {
   const q = state.quotes.get(fxSymbol(c));
   const info = currencyInfo(c);
   const sp = fxSpread(c, BASE, state.fxOpen);
   const unit = info.digits === 0 && q?.price < 1 ? 100 : 1;
   const digits = q && q.price * unit < 1 ? 4 : 3;
   const sells = q ? h(num(q.price * unit * (1 + sp), digits)) : '…';
-  const name = board
-    ? `<span class="q-ritem-text"><span class="q-ritem-title">${h(c)}</span><small>${h(L(info))}${unit > 1 ? ` ×${unit}` : ''}</small></span>`
-    : `<span class="q-ritem-text"><span class="q-ritem-title">${h(c)}${unit > 1 ? ` <em class="unit">×${unit}</em>` : ''}</span><small>${h(L(info))}</small></span>`;
-  if (board)
-    return `<button class="q-ritem rate-row board" type="button" data-action="fx-to" data-cur="${h(c)}">${name}
+  const name = `<span class="q-ritem-text"><span class="q-ritem-title">${h(c)}</span><small>${h(L(info))}${unit > 1 ? ` ×${unit}` : ''}</small></span>`;
+  return `<button class="q-ritem rate-row board" type="button" data-action="fx-to" data-cur="${h(c)}">${name}
       <span class="num">${q ? h(num(q.price * unit * (1 - sp), digits)) : '…'}</span><span class="num">${sells}</span>${pctText(q)}</button>`;
-  return `<button class="q-ritem rate-row" type="button" data-action="fx-to" data-cur="${h(c)}">${tileHtml(curMark(c), TINT.teal, 'soft flag')}${name}
-    <span class="q-ritem-end"><strong class="num">${sells}</strong>${pctTag(q)}</span></button>`;
 }
 
 // 定存 (a sheet): the terms, the amount, what it will earn; the deposits held.
@@ -5322,7 +5360,7 @@ function activityRow(e) {
       }
       break;
     case 'deposit':
-      lead = actTile(e.pool ? 'swap' : 'in', e.pool ? TINT.gray : TINT.blue);
+      lead = actTile(e.pool ? 'swap' : 'in', e.pool ? (e.amount < 0 ? TINT.orange : TINT.green) : TINT.blue);
       // A pooled entry: what it was as the title, the app it came from beside its time (its tile says so too).
       if (e.pool) [meta, title] = (([from, ...what]) => [[from], what.join(' · ') || from])(describeEntry(e, locale).split(' · '));
       else title = e.id === 'deposit:start' || e.start ? t('openedWith') : e.income ? t('payday') : e.game ? t('gameIncome', { game: t(`sg_${e.game}`) }) : t('deposited');
@@ -5420,7 +5458,7 @@ function activityRow(e) {
       break;
     // 期貨 入金 / 出金 between the NT$ cash and the futures account.
     case 'futx':
-      lead = actTile('swap', TINT.gray);
+      lead = actTile('swap', TINT.indigo);
       title = t('actFutx');
       line = t(e.amount < 0 ? 'futOut' : 'futIn');
       amount = `<strong class="num">${h(money(Math.abs(e.amount), BASE))}</strong>`;
@@ -5905,13 +5943,33 @@ function renderStatus() {
   notice.textContent = said ? t('noticeNoData') : '';
 }
 
-const TAB_ICONS = { home: 'home', markets: 'chart', portfolio: 'wallet', fx: 'exchange', history: 'history' };
+const TAB_ICONS = { home: 'home', markets: 'chart', portfolio: 'wallet', history: 'history' };
 const tabNav = tabBar({ tabs: TABS.map(id => ({ id, label: t(`tab_${id}`), icon: TAB_ICONS[id] })), onSelect: (tab, { again }) => !again && showTab(tab, { keep: true }) });
 function renderTabs() {
   tabNav.select(state.tab);
   tabNav.badge('history', state.account?.orders.filter(o => o.status === 'open').length || 0, { tone: 'warn' });
   const v = state.account && state.loaded ? valuation() : null;
-  tabNav.badge('fx', v && v.margin !== 'ok' ? '!' : '', { tone: 'warn' });
+  tabNav.badge('portfolio', v && v.margin !== 'ok' ? '!' : '', { tone: 'warn' });
+}
+
+// Each tab's line under its title: facts, never an explanation (DESIGN §1). 市場: what's
+// trading; 資產: what's held and the cash to spend; 紀錄: the trades and the orders waiting.
+function navLines() {
+  const line = (id, text) => $(`panel-${id}`)?.querySelector(':scope > .q-nav-title')?.setLine?.(text);
+  if (state.tab === 'markets') {
+    const open = openMarkets();
+    line('markets', open.length ? `${open.slice(0, 3).map(id => t(`openMkt_${id}`)).join('・')} ${t('openNow')}` : t('allClosed'));
+  }
+  if (!state.account || !snap()) return;
+  if (state.tab === 'portfolio') {
+    const v = valuation();
+    line('portfolio', t('pfLine', { n: v.positions.length, cash: money(Math.max(0, walletsOf(v).free), BASE) }));
+  }
+  if (state.tab === 'history') {
+    const trades = state.account.events.filter(e => e.type === 'fill').length;
+    const open = state.account.orders.filter(o => o.status === 'open').length;
+    line('history', [t('tradesN', { n: trades }), open ? t('openN', { n: open }) : ''].filter(Boolean).join(' · '));
+  }
 }
 
 function render() {
@@ -5920,8 +5978,8 @@ function render() {
   if (state.tab === 'home') renderHome();
   else if (state.tab === 'markets') renderMarkets();
   else if (state.tab === 'portfolio') renderPortfolio();
-  else if (state.tab === 'fx') renderFx();
   else if (state.tab === 'history') renderHistory();
+  navLines();
   renderTool();
   if (state.detail && $('detail')?.open) refreshDetailLive();
 }
@@ -5932,7 +5990,8 @@ const TOOLS = {
   income: () => [t('incomeTitle'), incomeHtml(valuation())],
   plans: () => [t('plansTitle'), plansHtml()],
   alerts: () => [t('alertsTitle'), alertsHtml()],
-  rates: () => [t('fxViewRates'), ratesHtml()],
+  rates: () => [t('ratesBoard'), ratesHtml()],
+  fx: () => [t('fxTitle'), exchangeHtml()],
   loans: () => [t('fxViewLoans'), loansHtml()],
   credit: () => [t('creditTitle'), creditCardHtml(valuation())],
   access: () => [t('accessTitle'), accessHtml()],
@@ -6363,27 +6422,27 @@ document.addEventListener('click', async event => {
       state.alloc = el.dataset.alloc;
       renderTool();
       break;
+    case 'fx-open':
+      openTool('fx');
+      break;
+    // A wallet: 換匯 from its currency.
     case 'fx-from':
       state.fx.from = el.dataset.cur;
       if (state.fx.to === state.fx.from) state.fx.to = state.fx.from === BASE ? 'USD' : BASE;
-      closeSheets();
-      showTab('fx');
+      openTool('fx');
       break;
-    // From an order: the sheets close, the exchange opens on the pair.
+    // From an order's ticket or a record: 換匯 on the pair, over the ticket (closed, back to the order).
     case 'ticket-fx':
     case 'fx-pair':
       state.fx.from = el.dataset.from;
       state.fx.to = el.dataset.to;
-      closeSheets();
-      showTab('fx');
+      openTool('fx');
       break;
+    // A rate on the board: the same sheet turns to 換匯 into that currency.
     case 'fx-to':
       state.fx.to = el.dataset.cur;
       if (state.fx.from === state.fx.to) state.fx.from = BASE;
-      closeTool();
-      if (state.tab !== 'fx') showTab('fx');
-      else renderFx();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      openTool('fx');
       break;
     case 'fx-pct': {
       const have = Math.max(0, withdrawable(state.account, snap())[state.fx.from] || 0);
@@ -6391,18 +6450,18 @@ document.addEventListener('click', async event => {
       state.fx.mode = 'pay';
       // (US$0.29 × 100 is 28.999… in floating point: without the 1e-6, a cent left behind.)
       state.fx.amount = String(Math.floor(have * Number(el.dataset.pct) * 10 ** digits + 1e-6) / 10 ** digits);
-      renderFx();
+      renderTool();
       break;
     }
     case 'fx-swap':
       [state.fx.from, state.fx.to] = [state.fx.to, state.fx.from];
       state.fx.amount = '';
-      renderFx();
+      renderTool();
       break;
     case 'fx-mode':
       state.fx.mode = el.dataset.mode === 'get' ? 'get' : 'pay';
       state.fx.amount = '';
-      renderFx();
+      renderTool();
       break;
     case 'fx-trade':
       goMarket('fx');
@@ -6718,7 +6777,7 @@ document.addEventListener('input', event => {
       break;
     case 'fx-amount':
       state.fx.amount = cleanNumber(el.value);
-      keepCaret(renderFx);
+      keepCaret(renderTool);
       break;
     case 'loan-amount':
       state.loan.amount = cleanNumber(el.value);
@@ -6756,8 +6815,8 @@ document.addEventListener('change', event => {
     state.fx[el.id === 'fx-from' ? 'from' : 'to'] = el.value;
     if (state.fx.from === state.fx.to) state.fx[el.id === 'fx-from' ? 'to' : 'from'] = el.value === BASE ? 'USD' : BASE;
     const c = el.value;
-    if (!state.rates[c]) ensureRates([c]).then(renderFx).catch(() => {});
-    renderFx();
+    if (!state.rates[c]) ensureRates([c]).then(renderTool).catch(() => {});
+    renderTool();
   }
   if (el.dataset?.accessDoc) {
     const docs = accessUi().docs;
@@ -6836,7 +6895,7 @@ q.on('wallet', wallet => {
     if (pooled.account !== state.account) commit(pooled.account);
   }
   renderStatus();
-  if (state.tab === 'portfolio' || state.tab === 'home' || state.tab === 'fx' || state.tool) render();
+  if (state.tab === 'portfolio' || state.tab === 'home' || state.tool) render();
 });
 // True until boot has merged the Pass's copy it opened with.
 let bootMerging = true;

@@ -20,6 +20,7 @@ Jay's, dated (Taiwan day), newest wins; the family's (the economy, money only he
 - 10-30 No 信貸 (personal loan): a broker doesn't make one; the only borrowing is 融資 against the shares it buys.
 - 10-31 Home shows every market (each country, 加密, 基金, 黃金, 外匯, 更多) with its day's move, not just 台股; no empty-holdings card.
 - 11-03 The home opens on 總資產 (replaced 10-21's no balance on the home).
+- 12-22 Four tabs: 資金 folds into 資產 (Jay: re-organize freely). 換匯 is a sheet from 現金, a wallet, 市場 › 外匯, a rate or an order; the bank's board stays in 市場's 外匯; loans, 定存, 借券 and 你的帳戶 are 資產's.
 - 11-06 Quota first: the server checks prices and the account only so bad local data can't corrupt real data, never heavy fraud-proofing.
 - 11-10 The family's AI: 用說的下單 is code only and places nothing until the person does; 重大訊息白話 is drawn (rows the one AI line rests on lit), never a paragraph, never advice. 11-14 Each AI line only on a tap of its AI button (Jay: "make AI feature like this a button to click like we do in orbit law, never spend a penny on AI on things user didn't interact with"): opening a stock asks nothing. 12-09: AI that only says again what the rows show is cut (Jay: "remove anything useless"): 這筆交易 is its rows alone.
 - Up is red in Chinese, green in English (switchable). Non-US government bonds use reference curves (no free live source). 新股申購 uses TWSE's real list, drawn by the proxy at TWSE's rate.
@@ -27,7 +28,7 @@ Jay's, dated (Taiwan day), newest wins; the family's (the economy, money only he
 
 ## How it works
 
-- **Tabs:** 首頁 (我的: 總資產 and its day, what's held and starred as rows; 各市場; 今日漲跌幅; 為你推薦; 新股申購; `renderHome()`) · 市場 (search, the product bar `PRODUCTS` in `lib/catalog.mjs`, each list the picks then everything from `public/data/listings-*.json`, 50 rows at a time) · 資產 · 資金 (exchange, rates, margin loans; 你的帳戶: 急難紓困 by the kit's `pay.mjs`, 財富等級, 真相 `lib/truth.mjs`) · 紀錄 (activity grouped by Taipei day, `dayGroups`, every kind of record with a row; orders; stats against 0050, VOO, BTC and gold). Wide screens: two phone-width columns a tab.
+- **Tabs:** 首頁 (總資產 the hero, its day under it; 我的: what's held and starred as rows; 各市場; 今日漲跌幅; 為你推薦; 新股申購; `renderHome()`) · 市場 (the index of the market trading now the hero, a list its market's, `marketHeroHtml`; search, the product bar `PRODUCTS` in `lib/catalog.mjs`, each list the picks then everything from `public/data/listings-*.json`, 50 rows at a time; 外匯's hero opens 換匯 and the bank's board) · 資產 (總報酬 the hero; 持倉; 更多 as tiles; 現金 with 換匯, a sheet `TOOLS.fx`; 融資與理財 as tiles; 你的帳戶: 急難紓困 by the kit's `pay.mjs`, 財富等級, 真相 `lib/truth.mjs`) · 紀錄 (activity grouped by Taipei day, `dayGroups`, every kind of record with a row; orders; stats against 0050, VOO, BTC and gold). Each tab's line under its title is facts (`navLines`). Wide screens: two columns a tab.
 - **The detail sheet:** charts (line or candles, MA5/20/60), facts, your position, the ticket (market, limit, stop, quick sizes, a cost preview), alerts, 定期定額, a plain read of the company; 重大訊息 (`lib/filings.mjs`, Orbit-Core `builders/filings.js` → `/data/stock/filings/`, `sec-filing`); 這筆交易 from 交易明細 (`lib/lesson.mjs`); 用說的下單 in the search (`lib/sayorder.mjs`).
 - Taiwan stocks are found by code and Chinese name (`lib/twsearch.mjs`) ahead of Yahoo's results; TWSE's sessions as the kit has them (`lib/twse.mjs`); 處置 and 注意 tags (`lib/alerts.mjs`).
 - **The account is a log** (`lib/account.mjs`): immutable events, orders
@@ -86,7 +87,7 @@ Jay's, dated (Taiwan day), newest wins; the family's (the economy, money only he
   - taxes that end on a date in law, shown with it: bond ETFs' exemption
     to 2026-12-31 (then 0.1%), 當沖's 0.15% to 2027-12-31;
   - interest on idle NT$ (0.8%, members alike);
-  - 開戶與交易資格 (the kit's `stock-access.mjs`, the 資金 tab's sheet): a
+  - 開戶與交易資格 (the kit's `stock-access.mjs`, 資產's 交易資格 sheet): a
     product is bought only once its account or papers are in place, as a
     Taiwan broker asks: KYC (six questions; a fund above its RR is refused;
     yearly), 現股當沖 (3 months and 10 trades, or a credit account; two
@@ -134,7 +135,7 @@ Jay's, dated (Taiwan day), newest wins; the family's (the economy, money only he
 - **Notices** (the kit's `stock` kinds): `alert`, `fill`, `order`, `margin`,
   `income`. The Worker sends alerts and pay days while the app is closed.
   Price watches renew on app sync. Each activation has a distinct tag. Background checks include intraday crossings since activation (`lib/alert-watch.mjs`).
-  The alert sheet separates active watches from hits in the last seven days. Historical hits are recorded silently. Notification links dismiss old sheets before opening the target.
+  The alert sheet separates active watches from hits in the last seven days; a watch shows its symbol, session, latest quote and its time beside the threshold and how far off. Historical hits are recorded silently. Notification links dismiss old sheets before opening the target.
   An alert, a plan's day or a dividend opens the stock (`#stock=<symbol>`, `openStockFromHash`).
 - **Offline:** covered (`onlineOnly`); never trades on old prices.
 - **Saved:** gzip (`codec.mjs`) on the Pass (`stock-study-accounts`).
@@ -182,7 +183,3 @@ A push to `main` tests, stamps versions and deploys to Cloudflare.
 | A fee, tax, spread or rate | The kit's `help.mjs` and `truth.mjs`, `tools/economy.mjs` |
 | The log or replay | Merging, the pool (`applyPool`), `snap.stock`, `stock-check.js` |
 | A Yahoo read | Orbit-Core's Yahoo tiers, `push.js` price checks |
-
-## Adaptive preview
-
-Active watches show symbol, session status, latest quote and its time when available, alongside the threshold and distance.

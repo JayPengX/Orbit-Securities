@@ -411,6 +411,14 @@ html .q-stats.about-returns { grid-template-columns: repeat(var(--n, 3), minmax(
 .hc-chart .first-day { margin: 0; color: var(--q-label-2); font: var(--q-t-subhead); }
 /* (The first day has no line to draw: one line, not a chart's empty height. RULEBOOK 11-12.) */
 .pf-hero .hc-chart:has(> .first-day) { min-height: 0; margin-inline: 0; }
+.pf-hero .chart-svg .line:not(.ref) { stroke: var(--q-hc-on); }
+.pf-hero .chart-svg .line.ref { stroke: var(--q-hc-quiet); }
+.pf-hero .chart-svg .area { fill: var(--q-hc-on); opacity: 0.12; }
+.pf-hero .chart-svg .grid { stroke: var(--q-hc-well); }
+.pf-hero .chart-svg :is(.base-line, .cross) { stroke: var(--q-hc-quiet); }
+.pf-hero .chart-svg .axis-label { fill: var(--q-hc-quiet); }
+.pf-hero .chart-svg :is(.end-dot, .hover-dot) { fill: var(--q-hc-on); stroke: var(--q-hc-a); }
+.pf-hero .hc-chart .first-day { color: var(--q-hc-quiet); }
 .position-row .q-ritem-title { font-weight: 600; }
 .plan-edit-row { align-items: flex-start; }
 .plan-edit-row .q-ritem-text { gap: 10px; }
@@ -428,28 +436,31 @@ html .q-stats.about-returns { grid-template-columns: repeat(var(--n, 3), minmax(
 .call-panel .warn, .call-panel .foot-note { margin: 0; }
 .call-ways .q-ritem-title { white-space: normal; }
 
-/* ==== 資金 ==== */
-/* The exchange as the hero: what you pay over what you get, two quiet plates on the graphite card. */
-.fx-hero { gap: 10px; }
-.fx-side { display: grid; gap: 8px; padding: 12px 14px; border-radius: 16px; background: var(--q-fill-4); }
-.fx-side-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 600 13px/18px var(--q-font); color: var(--q-label-2); }
+/* ==== 換匯 (a sheet, once 資金's page) ==== */
+/* The exchange on the app's colour: what you pay over what you get, two wells of the
+   card's own colour, every word in the card's words' colour (the page's greys were
+   unreadable on the teal in light, 12-22); a pill on a well a step brighter, solid. */
+.fx-hero { --fx-pill: color-mix(in srgb, #fff calc(var(--q-hc-lift) * 2), var(--q-hc-a)); gap: 10px; }
+.fx-side { display: grid; gap: 8px; padding: 12px 14px; border-radius: 16px; background: var(--q-hc-well); }
+.fx-side-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 600 13px/18px var(--q-font); color: var(--q-hc-quiet); }
 /* (Which side you type in: a quiet pill, never underlined accent text.) */
-.fx-mode { flex: none; margin: -4px 0; padding: 4px 10px; border: 0; border-radius: 999px; background: var(--q-fill-3); color: var(--q-label); font: 500 13px/18px var(--q-font); white-space: nowrap; }
+.fx-mode { flex: none; margin: -4px 0; padding: 4px 10px; border: 0; border-radius: 999px; background: var(--fx-pill); color: var(--q-hc-on); font: 500 13px/18px var(--q-font); white-space: nowrap; }
 .fx-side-row { display: flex; align-items: center; gap: 10px; }
-.fx-cur { position: relative; flex: none; display: inline-flex; align-items: center; padding: 8px 30px 8px 12px; border-radius: 999px; background: var(--q-fill-2); color: var(--q-label); font: 700 15px/1 var(--q-font); white-space: nowrap; }
+.fx-cur { position: relative; flex: none; display: inline-flex; align-items: center; padding: 8px 30px 8px 12px; border-radius: 999px; background: var(--fx-pill); color: var(--q-hc-on); font: 700 15px/1 var(--q-font); white-space: nowrap; }
 .fx-cur::after { content: ''; position: absolute; top: 50%; right: 13px; width: 7px; height: 7px; margin-top: -5px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
 .fx-cur select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
 .fx-input, .fx-result { flex: 1 1 0; min-width: 0; width: 100%; font: 700 26px/32px var(--q-font-rounded); text-align: right; white-space: nowrap; }
-.fx-input { padding: 0; border: 0; outline: 0; background: none; color: var(--q-label); }
-.fx-input::placeholder { color: var(--q-label-3); }
-.fx-result { overflow: hidden; text-overflow: ellipsis; color: var(--q-label); }
-.fx-side-foot { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 8px; font: var(--q-t-footnote); color: var(--q-label-2); }
+.fx-input { padding: 0; border: 0; outline: 0; background: none; color: var(--q-hc-on); }
+.fx-input::placeholder { color: var(--q-hc-quiet); }
+.fx-result { overflow: hidden; text-overflow: ellipsis; color: var(--q-hc-on); }
+.fx-side-foot { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 8px; font: var(--q-t-footnote); color: var(--q-hc-quiet); }
 .fx-quick { display: flex; flex: none; gap: 6px; }
 .fx-side-foot > .num { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 340px) { .fx-quick button:first-child { display: none; } }
-.fx-quick button { min-height: 26px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--q-fill-2); color: var(--q-label); font: 600 12px/1 var(--q-font); }
-.fx-swap { justify-self: center; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; margin: -22px 0; border: 0; border-radius: 50%; background: var(--q-bg); color: var(--accent); box-shadow: inset 0 0 0 0.5px var(--nv-edge, var(--q-separator)), 0 2px 8px rgba(0, 0, 0, 0.12); }
+.fx-quick button { min-height: 26px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--fx-pill); color: var(--q-hc-on); font: 600 12px/1 var(--q-font); }
+.fx-swap { justify-self: center; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; margin: -22px 0; border: 0; border-radius: 50%; background: var(--q-hc-on); color: var(--q-hc-a); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16); }
 .fx-swap svg { width: 20px; height: 20px; transform: rotate(90deg); }
+.fx-hero .hc-fact { color: var(--q-hc-quiet); }
 .fx-hero .q-hc-btn { width: 100%; min-height: 46px; }
 .fx-hero .q-hc-btn:disabled { opacity: 0.55; }
 .unit { color: var(--q-label-2); font-style: normal; font-size: 12px; font-weight: 600; }
@@ -945,11 +956,9 @@ body .q-section-head button.open-now { flex: 0 1 auto; min-width: 0; font: 500 1
 :root.q-wide .q-rowcard.quotes > * { break-inside: avoid; width: 100%; }
 :root.q-wide .q-rowcard.quotes > :not(.q-ritem) { column-span: all; }
 :root.q-wide .prod-bar { margin-inline: 0; padding-inline: 0; }
-/* 資產: the account down the left, the positions beside it (its own tall column). */
-:root.q-wide .pf-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(6, auto) 1fr; column-gap: var(--q-s-5, 24px); align-items: start; }
-:root.q-wide .pf-cols > * { grid-column: 1; min-width: 0; }
-:root.q-wide .pf-cols > .pf-held { grid-column: 2; grid-row: 1 / -1; margin-top: 0; }
-:root.q-wide .pf-cols > .pf-hero { margin-bottom: 0; }
+/* 資產: the return, what's held and its tools down the left, the money beside it. */
+:root.q-wide .pf-board { align-items: start; }
+:root.q-wide .pf-board > .pf-col > .q-section:first-child { margin-top: 0; }
 /* 紀錄: the activity on the left, 統計分析 beside it; orders open beside past. */
 /* (統計分析 beside the activity: its own sections one under another, in its column.) */
 :root.q-wide .act-stats .st-cols { grid-template-columns: minmax(0, 1fr); row-gap: var(--q-s-5, 24px); }
@@ -969,10 +978,6 @@ body .q-section-head button.open-now { flex: 0 1 auto; min-width: 0; font: 500 1
   .sym-hero .chart-change .legend-inline .sw { width: 8px; }
 }
 :root.q-wide .act-cols .filter-chips { margin-inline: 0; padding-inline: 0; }
-/* 匯率's head: its tag and 全部 go under the title when a small phone (or English) has no room beside it. */
-.fx-rates .q-section-head { flex-wrap: wrap; row-gap: 6px; }
-.fx-rates .q-section-head h2 { flex: 0 0 auto; white-space: nowrap; }
-.fx-rates .q-section-head .q-tag { margin-left: auto; }
 
 /* A stock's page wide (Jay 2026-11-01: a page in a sheet shows more at a
    glance on a phone on its side, a tablet, a computer): the kit's
@@ -1151,40 +1156,16 @@ html[data-app] #home-body .sc-col > * {
   margin-block: 0;
 }
 
-/* ---------- 我的: what's held and starred ---------- */
-html[data-app] .sc-mine-card {
-  padding: 0;
-  overflow: hidden;
-}
-html[data-app] .sc-mine-card > .q-rowcard {
-  background: none;
-  box-shadow: none;
-  border-radius: 0;
-}
-html[data-app] .sc-day {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+/* ---------- 首頁 and 市場's heroes (Jay 12-22): 總資產, the index (the kit's .q-hero-card) ---------- */
+html[data-app] :is(.sc-hero, .mk-hero) {
   width: 100%;
-  padding: var(--q-s-4) var(--q-s-4) var(--q-s-3);
-  border: 0;
-  border-bottom: 0.5px solid var(--q-sep);
-  background: none;
-  color: var(--q-label);
-  text-align: left;
-  font: inherit;
+  margin-bottom: var(--q-s-4);
 }
-html[data-app] .sc-day small {
-  color: var(--q-label-2);
-  font: 500 13px/18px var(--q-font);
+html[data-app] .mk-hero {
+  margin-top: var(--q-s-2);
 }
-html[data-app] .sc-day-big {
-  font: 600 40px/46px var(--nv-display);
-  letter-spacing: -0.035em;
-  white-space: nowrap;
-}
-html[data-app] .sc-day-amt {
-  font: 500 15px/20px var(--q-font);
+html[data-app] :is(.sc-hero, .mk-hero) .q-hc-big {
+  letter-spacing: -0.03em;
   white-space: nowrap;
 }
 
@@ -1243,13 +1224,13 @@ html[data-app] .sc-move {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-html[data-app] :is(.sc-move, .sc-day-amt).up {
+html[data-app] .sc-move.up {
   color: var(--up);
 }
-html[data-app] :is(.sc-move, .sc-day-amt).down {
+html[data-app] .sc-move.down {
   color: var(--down);
 }
-html[data-app] :is(.sc-move, .sc-day-amt).flat {
+html[data-app] .sc-move.flat {
   color: var(--q-label-2);
 }
 
