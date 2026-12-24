@@ -162,7 +162,7 @@ select.q-field { -webkit-appearance: none; appearance: none; }
 .sym-badge .sym-logo { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; background: #fff; }
 .sym-badge.icon .sym-logo { object-fit: cover; }
 .sym-badge.logo .sym-logo { object-fit: contain; box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08); }
-.sym-badge .sym-logo.fresh { opacity: 0; transition: opacity 0.2s; }
+.sym-badge .sym-logo.fresh { opacity: 0; transition: opacity var(--q-dur-quick, 0.18s); }
 .sym-badge .sym-logo.fresh.in { opacity: 1; }
 .sym-badge.pair { overflow: visible; background: transparent; }
 .sym-badge.pair .sym-logo { width: 66%; height: 66%; inset: auto; }
@@ -189,7 +189,7 @@ html[data-app] .q-focus .q-focus-value.at-limit.at-limit { color: #fff; }
 .fold { margin: 12px 0 0; border-radius: 18px; background: var(--q-surface); overflow: hidden; }
 .fold > summary { list-style: none; }
 .fold > summary::-webkit-details-marker { display: none; }
-.fold-chev { flex: none; width: 8px; height: 8px; margin: 0 6px 4px 0; border-right: 2px solid var(--q-label-3); border-bottom: 2px solid var(--q-label-3); transform: rotate(45deg); transition: transform 0.2s; }
+.fold-chev { flex: none; width: 8px; height: 8px; margin: 0 6px 4px 0; border-right: 2px solid var(--q-label-3); border-bottom: 2px solid var(--q-label-3); transform: rotate(45deg); transition: transform var(--q-dur-quick, 0.18s); }
 .fold[open] .fold-chev { margin-top: 6px; margin-bottom: 0; transform: rotate(-135deg); }
 .fold-body { display: grid; gap: 10px; padding: 4px 16px 16px; color: var(--q-label); font: var(--q-t-subhead); }
 .fold-lead { font-weight: 600; }
@@ -1331,6 +1331,6 @@ html[data-app] .q-sheet-hero .q-sh-big {
 /* Keep the direction and price in a fixed reading position on a tick. */
 .sc-quote { white-space: nowrap; font-variant-numeric: tabular-nums; text-align: end; }
 @media (prefers-reduced-motion: no-preference) {
-  .sc-quote strong.q-bump { animation: quote-change 180ms ease-out; }
+  .sc-quote strong.q-bump { animation: quote-change var(--q-dur-quick, 0.18s) ease-out; }
   @keyframes quote-change { from { opacity: .72; } to { opacity: 1; } }
 }
