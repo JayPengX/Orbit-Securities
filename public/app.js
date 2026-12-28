@@ -3166,7 +3166,8 @@ function fundAboutHtml(f, q, a) {
 
 // 重大訊息白話 (the family's AI plan): a Taiwan stock's filings of the past
 // week as rows (lib/filings.mjs), each with the AI's plain line and the rows
-// that show it lit; told once a filing for everyone (Orbit-Core 'sec-filing').
+// that show it lit; told once a filing for everyone (Orbit-Core 'sec-filing'): shared work, never a
+// person's points, so its tap stays open whatever a pass's own AI (data-ai-free, Jay 12-28).
 const filingDocs = new Map();
 const filingTold = new Map();
 const filingOpen = new Set();
@@ -3219,7 +3220,7 @@ function filingsHtml(symbol, q) {
       const lit = new Set(told?.show?.length ? shown : []);
       return `<div class="fl-card">
         <div class="fl-head"><strong>${h(shortTitle(f.title, name))}</strong><small>${h(when(f.at))}</small></div>
-        ${told ? `<p class="fl-line"><span class="q-ai-mono" aria-hidden="true">${kitUI.icons.ai || kitUI.icons.spark || ''}</span><span>${h(told.line)}</span></p>` : filingAsked.has(f.id) && f.rows.length ? `<p class="fl-line wait q-skel" aria-hidden="true"></p>` : f.rows.length ? `<p class="fl-ask" data-ai-only>${aiTapHtml(t('filingAsk'), `data-action="filing-ask" data-id="${h(f.id)}"`)}</p>` : ''}
+        ${told ? `<p class="fl-line"><span class="q-ai-mono" aria-hidden="true">${kitUI.icons.ai || kitUI.icons.spark || ''}</span><span>${h(told.line)}</span></p>` : filingAsked.has(f.id) && f.rows.length ? `<p class="fl-line wait q-skel" aria-hidden="true"></p>` : f.rows.length ? `<p class="fl-ask" data-ai-only data-ai-free>${aiTapHtml(t('filingAsk'), `data-ai-free data-action="filing-ask" data-id="${h(f.id)}"`)}</p>` : ''}
         ${shown.length ? `<div class="fl-rows">${shown.map(r => row(r, lit.has(r))).join('')}${open ? rest.map(r => row(r, false)).join('') : ''}</div>` : ''}
         ${rest.length ? kitUI.moreHtml({ more: t('filingMore', { n: f.rows.length }), less: t('filingLess'), open, attr: `data-action="filing-more" data-id="${h(f.id)}"` }) : ''}
       </div>`;
