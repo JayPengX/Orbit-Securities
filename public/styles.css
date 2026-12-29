@@ -87,6 +87,8 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 .q-ritem:has(> .sym-badge, > .act-sym, > .side-tile) { --q-ritem-sep: 64px; }
 .q-ritem-end { max-width: 52%; }
 .q-ritem-end strong { overflow: hidden; text-overflow: ellipsis; }
+/* A status at a row's end (待入帳, 已成交) stays on one line: the kit lets a plain tag wrap, and the narrow end column broke 待入帳 in two (Jay 12-29). */
+.q-ritem-end .q-tag { white-space: nowrap; }
 .q-ritem .q-tags { margin-top: 3px; }
 .q-ritem-title.wrap { white-space: normal; }
 /* A long name (a Tokyo fund's) shrinks, then takes two even lines rather than an ellipsis (kit fitNames). */
@@ -381,6 +383,16 @@ html .q-stats.about-returns { grid-template-columns: repeat(var(--n, 3), minmax(
 
 /* ==== The ticket ==== */
 .ticket { display: grid; gap: 12px; }
+/* The quote at its top: one flat row on the sheet (logo, code over currency, price over the move), no card, no glow under it. */
+.ticket-quote { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 2px 2px 4px; }
+.ticket-quote > :is(.sym-badge, .q-logo) { --s: 44px; flex: none; width: 44px; height: 44px; }
+.ticket-quote :is(.tq-name, .tq-price) { display: grid; gap: 1px; min-width: 0; }
+.tq-name strong { overflow: hidden; color: var(--q-label); font: 600 17px/22px var(--q-font); text-overflow: ellipsis; white-space: nowrap; }
+.ticket-quote small { color: var(--q-label-2); font: 500 13px/18px var(--q-font); white-space: nowrap; }
+.tq-price { justify-items: end; text-align: right; }
+.tq-price strong { color: var(--q-label); font: 600 24px/28px var(--q-font); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.tq-price small.up { color: var(--up); }
+.tq-price small.down { color: var(--down); }
 .side-toggle > button { font-weight: 700; }
 .side-toggle > .buy[aria-pressed='true'] { color: var(--up); }
 .side-toggle > .sell[aria-pressed='true'] { color: var(--down); }
@@ -593,6 +605,8 @@ a.act-row { color: inherit; }
 /* ==== Round 3: the sheets ==== */
 /* A symbol's hero: the app's focus card (sheetHeroHtml), its picture small beside its name. */
 .sym-hero { margin: 4px 0 var(--q-s-5); }
+/* It sits on the sheet's surface, not the app's colour: label colours, no coloured glow (white on white in light mode before). */
+.q-focus.sym-hero { --q-hc-on: var(--q-label); --q-hc-quiet: var(--q-label-2); }
 .sym-hero-name { display: flex; align-items: center; gap: 10px; min-width: 0; margin-bottom: 4px; }
 .sym-hero-name .q-focus-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sym-hero-name :is(.sym-badge, .q-logo) { --s: 32px; flex: none; width: 32px; height: 32px; }
@@ -615,8 +629,6 @@ a.act-row { color: inherit; }
 .sym-hero-status > .q-tag.solid::after { content: none; }
 .sym-hero-status > :has(+ .q-tag.solid)::after { content: '\00a0'; }
 /* The ticket's: a size down, the order is what it's about. */
-.sym-hero.compact { margin-bottom: var(--q-s-4); padding: 14px 16px; }
-.sym-hero.compact .q-focus-value { font-size: 34px; line-height: 40px; }
 /* The chart on the card, as 資產's: its own colours (the card is graphite). */
 .sym-hero .chart-area { margin-top: var(--q-s-3); }
 .sym-hero .chart-top { margin-top: 2px; }
@@ -1103,18 +1115,17 @@ body .q-section-head button.open-now { flex: 0 1 auto; min-width: 0; font: 500 1
 
 /* Adaptive */
 
-.sym-hero:not(.compact) {
+.sym-hero {
   background: var(--q-surface);
   border-radius: 20px; padding: 16px; box-shadow: var(--a-depth);
 }
 .sym-hero .q-focus-value { font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
 .sym-hero .sym-hero-name { margin-bottom: 10px; }
-.sym-hero.compact .sym-hero-name { margin-bottom: 2px; }
 .facts-grid { font-variant-numeric: tabular-nums; }
 
 @media (min-width:800px) {
   .facts-grid { column-gap: 18px; }
-  .sym-hero:not(.compact) { padding-inline: 22px; }
+  .sym-hero { padding-inline: 22px; }
 }
 
 

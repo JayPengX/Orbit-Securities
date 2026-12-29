@@ -2330,6 +2330,10 @@ function closeDetail() {
 // real exception, 漲停/跌停). `compact`: the order ticket's, a size down; `innerHtml`: what
 // else sits on the card (the detail's chart).
 function sheetHeroHtml({ badge, eyebrow, big, unit = '', move = '', dir = '', tagsHtml = '', bigAttr = '', compact = false, innerHtml = '', bigCls = '' }) {
+  // The order ticket's: one flat row on the sheet, as a list row reads (logo, code over currency,
+  // price over the move), not a second card under the sheet's own title (Jay 12-29 "the top looks weird").
+  if (compact)
+    return `<div class="ticket-quote q-kb-hide">${badge}<span class="tq-name"><strong>${h(eyebrow)}</strong>${unit ? `<small>${h(unit)}</small>` : ''}</span><span class="tq-price"><strong class="num${bigCls}" ${bigAttr}>${h(big)}</strong><small class="num ${dir}">${h(move)}</small></span></div>`;
   return `<div class="q-focus sym-hero${compact ? ' compact q-kb-hide' : ''}">
     <div class="sym-hero-name">${badge}<span class="q-focus-label">${h(eyebrow)}</span></div>
     <strong class="q-focus-value num${bigCls}" ${bigAttr}>${h(big)}</strong>
@@ -3321,7 +3325,9 @@ function openTrade(side) {
   d.side = side;
   d.qty = '';
   d.msg = null;
-  const dialog = kitSheet('trade', { cls: 'trade-sheet', detent: '' });
+  // Full height, as the stock's sheet under it: a shorter one left a sliver of that sheet's chart
+  // showing above its top (Jay 12-29).
+  const dialog = kitSheet('trade', { cls: 'trade-sheet', detent: 'large' });
   dialog.scrollTop = 0;
   renderTicket();
 }
