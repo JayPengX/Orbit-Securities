@@ -502,6 +502,8 @@ html .q-stats.about-returns { grid-template-columns: repeat(var(--n, 3), minmax(
 /* With a status under the amount (待入帳), the pair spans the title's row and the line under it, so the title row isn't
    stretched to two lines' height (the empty gap between 台積電 and 配息 63 × 7.00, Jay 12-29). */
 .act-row:has(> .q-ritem-end > .q-tag) > .q-ritem-end { grid-row: 1 / span 2; align-self: start; }
+/* Its own column fits the amount and the status whole: the kit's max-width (a percentage of that column, so always narrower than its words) squeezed them. */
+html[data-app] .act-row > .q-ritem-end { min-width: max-content; max-width: none; }
 .act-row:has(> .q-ritem-end > .q-tag) .q-ritem-text > small:not(.meta) { grid-column: 2; grid-row: 2; }
 .act-row:has(> .q-ritem-end > .q-tag) .q-ritem-text > small.meta { grid-row: 3; }
 /* (contain: the lines never widen the amount's column; they take the room left.) */
