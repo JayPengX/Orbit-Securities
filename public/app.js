@@ -2313,11 +2313,9 @@ async function loadChart(retry = 0) {
 // A sheet of the kit's, kept under the id the app addresses it by (#detail, #trade, #tool); its head is the kit's, filled by setHead.
 // `beside`: on a wide screen it stands beside the list (the kit's sheet): another row tapped in
 // the page opens its own in the old one's place, one tapped in itself is drawn in it.
-let lastTap = null;
-document.addEventListener('click', e => (lastTap = e.target), true);
 function kitSheet(id, { cls = '', detent = 'large', lead = null, beside = false, onClose = () => {} } = {}) {
   const old = document.getElementById(id);
-  const passed = old?.open && old.classList.contains('q-docked') && !old.contains(lastTap);
+  const passed = old?.open && old.classList.contains('q-docked') && kitUI.tappedBeside?.() !== old;
   if (old?.open && !passed) return old;
   if (passed) old.id = '';
   else old?.remove();
