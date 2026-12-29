@@ -87,8 +87,8 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 .q-ritem:has(> .sym-badge, > .act-sym, > .side-tile) { --q-ritem-sep: 64px; }
 .q-ritem-end { max-width: 52%; }
 .q-ritem-end strong { overflow: hidden; text-overflow: ellipsis; }
-/* A status at a row's end (待入帳, 已成交) stays on one line: the kit lets a plain tag wrap, and the narrow end column broke 待入帳 in two (Jay 12-29). */
-.q-ritem-end .q-tag { white-space: nowrap; }
+/* A status at a row's end (待入帳, 已成交) stays on one line: the kit lets a plain tag wrap, and the narrow end column broke 待入帳 in two (Jay 12-29). html[data-app]: the kit's sheet loads after this one, so an equal rule of its own won. */
+html[data-app] .q-ritem-end .q-tag { flex: none; white-space: nowrap; }
 .q-ritem .q-tags { margin-top: 3px; }
 .q-ritem-title.wrap { white-space: normal; }
 /* A long name (a Tokyo fund's) shrinks, then takes two even lines rather than an ellipsis (kit fitNames). */
@@ -499,6 +499,11 @@ html .q-stats.about-returns { grid-template-columns: repeat(var(--n, 3), minmax(
 .act-row > .q-tile, .act-row > .act-sym { grid-column: 1; grid-row: 1 / span 3; align-self: center; }
 .act-row .q-ritem-title { grid-column: 2; grid-row: 1; white-space: normal; }
 .act-row > .q-ritem-end { grid-column: 3; grid-row: 1; justify-self: end; }
+/* With a status under the amount (待入帳), the pair spans the title's row and the line under it, so the title row isn't
+   stretched to two lines' height (the empty gap between 台積電 and 配息 63 × 7.00, Jay 12-29). */
+.act-row:has(> .q-ritem-end > .q-tag) > .q-ritem-end { grid-row: 1 / span 2; align-self: start; }
+.act-row:has(> .q-ritem-end > .q-tag) .q-ritem-text > small:not(.meta) { grid-column: 2; grid-row: 2; }
+.act-row:has(> .q-ritem-end > .q-tag) .q-ritem-text > small.meta { grid-row: 3; }
 /* (contain: the lines never widen the amount's column; they take the room left.) */
 .act-row .q-ritem-text > small { grid-column: 2 / 4; display: block; overflow: visible; -webkit-line-clamp: none; contain: inline-size; }
 .act-row small .seg { white-space: nowrap; }
