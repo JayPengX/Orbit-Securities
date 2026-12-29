@@ -393,6 +393,12 @@ html .q-stats.about-returns { grid-template-columns: repeat(var(--n, 3), minmax(
 .tq-price strong { color: var(--q-label); font: 600 24px/28px var(--q-font); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .tq-price small.up { color: var(--up); }
 .tq-price small.down { color: var(--down); }
+/* Full height (as the stock's sheet under it): a short ticket keeps its button at the sheet's foot, not mid-sheet over an empty half. */
+.trade-sheet[open][data-detent='large'] { display: flex; flex-direction: column; }
+.trade-sheet > #trade-body { display: flex; flex: 1 0 auto; flex-direction: column; }
+#trade-body > .ticket { display: flex; flex: 1 0 auto; flex-direction: column; }
+#trade-body > .ticket > * { flex: none; min-width: 0; }
+#trade-body > .ticket > .place-bar { margin-top: auto; }
 .side-toggle > button { font-weight: 700; }
 .side-toggle > .buy[aria-pressed='true'] { color: var(--up); }
 .side-toggle > .sell[aria-pressed='true'] { color: var(--down); }
@@ -1115,7 +1121,7 @@ body .q-section-head button.open-now { flex: 0 1 auto; min-width: 0; font: 500 1
 
 /* Adaptive */
 
-.sym-hero {
+.q-focus.sym-hero {
   background: var(--q-surface);
   border-radius: 20px; padding: 16px; box-shadow: var(--a-depth);
 }
@@ -1125,7 +1131,7 @@ body .q-section-head button.open-now { flex: 0 1 auto; min-width: 0; font: 500 1
 
 @media (min-width:800px) {
   .facts-grid { column-gap: 18px; }
-  .sym-hero { padding-inline: 22px; }
+  .q-focus.sym-hero { padding-inline: 22px; }
 }
 
 
