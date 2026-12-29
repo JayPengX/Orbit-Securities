@@ -6,6 +6,7 @@ drop a feature silently (2026-11-03, after the lost-features audit).
 To remove a feature on purpose, delete its line here in the same commit and say why.
 
 - 首頁: 總資產 first, the hero (its day under it), then 我的: what's held by value, then the stars, as rows (Jay 11-03 "Forget my rules"; 12-22 the hero) — `public/app.js`, `public/styles.css`: `worthHeroHtml`, `t('netWorth')`, `nvRow`, `nv-mine`, `sc-hero`
+- On an iPad or a computer: each tab's sections in set columns, a stock opened beside the list with its row lit, the next one tapped in its place — `public/app.js`, `public/styles.css`: `function boardIn`, `beside: true`, `sx-board`
 - 首頁: every market a compact row with its index and its day — `public/app.js`, `public/styles.css`: `homeMarkets`, `sc-mkt`
 - 首頁: 今日漲跌幅 (text tabs by market), 為你推薦 with why, IPO and events — `public/app.js`: `moverGroups`, `sc-tabs`, `sc-foryou`, `ipoHtml`, `eventRows`
 - A symbol's sheet on the teal focus card, 漲停/跌停 on its fill — `public/app.js`: `sheetHeroHtml`, `bigCls: limitClass(q)`

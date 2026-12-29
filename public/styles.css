@@ -962,19 +962,17 @@ body .q-section-head button.open-now { flex: 0 1 auto; min-width: 0; font: 500 1
 .acc-needs .q-ritem-title, .credit-checks .q-ritem-title { white-space: normal; overflow: visible; text-overflow: clip; }
 
 /* ==== Every screen, either way up (Jay 2026-10-31; kit DESIGN §10) ====
-   A phone reads each tab as one column. With room for two (html.q-wide) a
-   tab is two phone-width columns: the answer and its list on the left, what
-   goes with it on the right; lists of like rows run in two (three) columns;
+   A phone reads each tab as one column. On its side (html.q-wide) a tab is
+   two: the answer and its list on the left, what goes with it on the right;
+   on a tablet or a computer it's the kit's board (app.js boardIn); lists of like rows run in two (three) columns;
    like cards become a grid. Sheets stay a phone's width (the kit's). */
 :root.q-wide { --q-page-max: var(--q-wide-max, 1180px); }
 .page .q-cols > div > :first-child { margin-top: 0; }
 /* (On a phone the columns stack: the next one's first section keeps the section gap, never jammed under the card above. Jay 11-03: 掛單中 ran into 已結束的委託.) */
 :root:not(.q-wide) .page .q-cols > div + div > .q-section:first-child { margin-top: var(--q-s-5, 24px); }
 :root:not(.q-wide) .page .hi-cols > div + div > .q-section:first-child { margin-top: var(--q-s-6, 32px); }
-/* 市場: the countries in a row that fits, the lists of quotes in columns (a card, rows across then down: the phone's order). */
+/* 市場: the lists of quotes in columns. */
 :root.q-wide .mk-cols { margin-top: 8px; }
-:root.q-wide.q-float .mk-cols .country-row { margin: 0; padding: 2px 0 4px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: visible; }
-:root.q-wide.q-float .mk-cols .country { min-width: 0; padding-inline: 2px; }
 /* (Down the first column, then the next: a list keeps its order and never leaves a hole.) */
 :root.q-wide .q-rowcard.quotes { display: block; columns: 2; column-gap: 0; }
 :root.q-w3 .q-rowcard.quotes { columns: 3; }
@@ -1002,7 +1000,20 @@ body .q-section-head button.open-now { flex: 0 1 auto; min-width: 0; font: 500 1
   .sym-hero .chart-change .legend-inline li { gap: 4px; }
   .sym-hero .chart-change .legend-inline .sw { width: 8px; }
 }
-:root.q-wide .act-cols .filter-chips { margin-inline: 0; padding-inline: 0; }
+:root.q-wide :is(.act-cols, .act-list) .filter-chips { margin-inline: 0; padding-inline: 0; }
+/* On the kit's board (app.js boardIn: a tablet, a computer): what's a row to swipe on a phone stands whole in its column. */
+.sx-board :is(.sc-hero, .mk-hero) { margin-block-end: 0; }
+.sx-board .act-list .filter-chips { gap: 0; justify-content: space-between; }
+.sx-board .act-list .filter-chips > .q-chip { padding-inline: 4px; min-width: 0; }
+/* (A list's index over its rows: one line across, not a tall bar holding three words.) */
+:root.q-float #markets-body > .mk-hero.mk-hero { display: flex; align-items: baseline; gap: 14px; padding-block: 14px; }
+:root.q-float #markets-body > .mk-hero .q-hc-big { font-size: 26px; line-height: 32px; margin: 0; }
+:root.q-float #markets-body > .mk-hero .q-hc-sub { margin: 0; }
+:root.q-float #markets-body > .mk-hero .q-hc-row { margin: -4px 0 -4px auto; align-self: center; }
+.sx-board .country-row { margin: 0; padding: 0; flex-wrap: wrap; gap: 8px; overflow: visible; }
+.sx-board .country { min-width: 0; flex: 1 1 calc(25% - 6px); }
+.sx-board .q-rail.idx-rail.idx-rail { display: grid; grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; overflow: visible; }
+.sx-board .q-rail.idx-rail > * { width: auto; min-width: 0; }
 
 /* A stock's page wide (Jay 2026-11-01: a page in a sheet shows more at a
    glance on a phone on its side, a tablet, a computer): the kit's
@@ -1302,21 +1313,6 @@ html[data-app] .sc-mkt .sc-move {
 }
 html[data-app] .sc-tabs {
   margin-bottom: var(--q-s-2);
-}
-html[data-app].q-w3 .sc-mkts {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-html[data-app].q-w3 .sc-mkt:nth-child(odd) {
-  box-shadow: none;
-}
-html[data-app].q-w3 .sc-mkt:not(:nth-child(3n)) {
-  box-shadow: inset -0.5px 0 0 var(--q-sep);
-}
-html[data-app].q-w3 .sc-mkt:nth-child(n + 3) {
-  border-top: 0;
-}
-html[data-app].q-w3 .sc-mkt:nth-child(n + 4) {
-  border-top: 0.5px solid var(--q-sep);
 }
 html[data-app] .sc-row .sc-code {
   display: none;

@@ -1570,7 +1570,7 @@ function renderHome() {
   const positions = v ? [...v.positions].sort((a, b) => Math.abs(b.valueTWD) - Math.abs(a.valueTWD)) : [];
   const stars = (state.account ? watched(state.account) : []).filter(s => !positions.some(p => p.symbol === s));
   const mine = [...positions.map(p => nvRow(p.symbol, { tag: `${t('heldTag')} ${Math.abs(p.qty) < 1 ? Number(Math.abs(p.qty).toPrecision(3)) : fmtQty(Math.abs(p.qty))} ${unitOf(p.symbol)}` })), ...stars.map(s => nvRow(s))];
-  const SHOWN = 6;
+  const SHOWN = onBoard() ? 14 : 6;
   // 總資產 first, as the hero, even before anything is held or starred (no empty-holdings card:
   // MAP 10-31, 11-03); then 我的, the rows.
   const mineRows = mine.length
@@ -1580,7 +1580,8 @@ function renderHome() {
         { count: mine.length, cls: 'sc-mine' }
       )
     : '';
-  const mineCard = v ? `${worthHeroHtml(v)}${mineRows}` : '';
+  const worth = v ? worthHeroHtml(v) : '';
+  const mineCard = `${worth}${v ? mineRows : ''}`;
   // Every market as a compact row: its name, its index's level, the index's day.
   const mkts = homeMarkets().map(m => {
     const q = m.index ? state.quotes.get(m.index) : null;
@@ -1604,13 +1605,17 @@ function renderHome() {
     : emptyHtml({ icon: 'star', tint: TINT.gray, title: t('forYouNone'), body: t('forYouNoneSub') });
   const events = v ? eventRows(v) : [];
   const eventsHtml = v && events.length ? sectionHtml(t('homeEvents'), `<div class="q-rowcard">${events.join('')}</div>`) : '';
-  // Yours and the markets, then the movers, picks, 新股申購 and what's coming. A phone reads
-  // them as one flow (no columns in the page: the kit's place keeper holds what's read through
-  // a redraw); wide, yours, the markets, 新股申購 and what's coming left, the movers and picks
-  // right, two columns about as tall (redrawn on onScreen). (With 新股申購 right too, the right
-  // ran nearly three times the left's height on a computer.)
-  const moversPicks = `${sectionHtml(t('homeMovers'), moversBody, { more: t('seeAll'), moreAction: 'data-action="movers-go" data-v="' + h(group || '') + '"', cls: 'sc-movers' })}${sectionHtml(t('forYou'), recBody, { more: t('seeAll'), moreAction: 'data-action="goto" data-tab="markets"', cls: 'sc-foryou', ai: true })}`;
-  const ipoEvents = `${ipoHtml()}${eventsHtml}`;
+  const moversSec = sectionHtml(t('homeMovers'), moversBody, { more: t('seeAll'), moreAction: 'data-action="movers-go" data-v="' + h(group || '') + '"', cls: 'sc-movers' });
+  const picks = sectionHtml(t('forYou'), recBody, { more: t('seeAll'), moreAction: 'data-action="goto" data-tab="markets"', cls: 'sc-foryou', ai: true });
+  const ipo = ipoHtml();
+  // On a board: yours, the markets, today's moves. A phone reads them as one flow (no columns in
+  // the page: the kit's place keeper holds what's read through a redraw); on its side, two columns.
+  if (onBoard())
+    return boardIn(box, hero, { worth, mine: v ? mineRows : '', markets, movers: moversSec, picks, ipo, events: eventsHtml },
+      [['worth', 'mine'], ['markets', 'ipo', 'events'], ['movers', 'picks']],
+      [['worth', 'mine', 'markets', 'ipo', 'events'], ['movers', 'picks']]);
+  const moversPicks = `${moversSec}${picks}`;
+  const ipoEvents = `${ipo}${eventsHtml}`;
   const wide = document.documentElement.classList.contains('q-wide');
   morph(box, `${hero}${wide ? `<div class="q-cols sc-home"><div class="sc-col">${mineCard}${markets}${ipoEvents}</div><div class="sc-col">${moversPicks}</div></div>` : `<div class="sc-home sc-one">${mineCard}${markets}${moversPicks}${ipoEvents}</div>`}`);
 }
@@ -1873,7 +1878,16 @@ function renderMarkets() {
   if (state.query) return renderSearch();
   if (state.category === 'watch' && !watched(state.account).length) state.category = null;
   const sub = state.category ? subOf(state.category) : null;
-  if (!sub) return morph(box, `${productBar('')}${marketHeroHtml(heroIndexOf(null))}${overviewHtml()}`);
+  if (!sub) {
+    const { countries, indexes, products, moves } = overviewParts();
+    const index = marketHeroHtml(heroIndexOf(null));
+    if (onBoard())
+      return boardIn(box, productBar(''), { index, countries, indexes, products, moves },
+        [['index', 'countries', 'indexes'], ['products'], ['moves']],
+        [['index', 'countries', 'indexes', 'products'], ['moves']]);
+    // (A phone on its side: the countries, indexes and products on the left, today's movers beside them.)
+    return morph(box, `${productBar('')}${index}<div class="q-cols mk-cols"><div>${countries}${indexes}${products}</div><div>${moves}</div></div>`);
+  }
   const product = productOf(sub.product);
   const subs =
     product.subs.length > 1
@@ -1927,7 +1941,7 @@ function listHtml(sub) {
   });
 }
 // 總覽: the indexes, every product with what it holds, and today's movers.
-function overviewHtml() {
+function overviewParts() {
   const lead = heroIndexOf(null);
   const idx = MARKET_INDEXES.filter(sym => sym !== lead).map(sym => {
     const q = state.quotes.get(sym);
@@ -1947,11 +1961,12 @@ function overviewHtml() {
     return `<button class="country q-press" type="button" data-action="${c.sub ? 'sub' : 'product'}" data-id="${h(c.sub || c.product)}">${tileHtml(curMark(c.flag), TINT.gray, 'prod-tile')}<span class="q-fit">${h(L(c))}</span>${pctTag(q)}</button>`;
   }).join('');
   const mv = moversHtml();
-  // (Wide: the countries, indexes and products on the left, today's movers beside them.)
-  return `<div class="q-cols mk-cols"><div>${sectionHtml(t('countriesTitle'), `<div class="country-row">${countries}</div>`)}
-    ${sectionHtml(t('indexesTitle'), `<div class="q-rail small idx-rail">${idx}</div>`)}
-    ${sectionHtml(t('productsTitle'), `<div class="q-rowcard prod-dir">${dir}</div>`)}</div>
-    <div>${mv ? sectionHtml(t('moversTitle'), mv) : ''}</div></div>`;
+  return {
+    countries: sectionHtml(t('countriesTitle'), `<div class="country-row">${countries}</div>`),
+    indexes: sectionHtml(t('indexesTitle'), `<div class="q-rail small idx-rail">${idx}</div>`),
+    products: sectionHtml(t('productsTitle'), `<div class="q-rowcard prod-dir">${dir}</div>`),
+    moves: mv ? sectionHtml(t('moversTitle'), mv) : ''
+  };
 }
 
 // ---- 選擇權 (TXO): a series' chain (a weekly or a month), calls and puts by strike ----
@@ -2178,6 +2193,7 @@ async function openDetail(symbol) {
   star.innerHTML = ico('star');
   const dialog = kitSheet('detail', {
     cls: 'q-full q-sheet-wide detail-sheet',
+    beside: true,
     lead: star,
     onClose: () => {
       state.detail = null;
@@ -2295,13 +2311,19 @@ async function loadChart(retry = 0) {
 }
 
 // A sheet of the kit's, kept under the id the app addresses it by (#detail, #trade, #tool); its head is the kit's, filled by setHead.
-function kitSheet(id, { cls = '', detent = 'large', lead = null, onClose = () => {} } = {}) {
+// `beside`: on a wide screen it stands beside the list (the kit's sheet): another row tapped in
+// the page opens its own in the old one's place, one tapped in itself is drawn in it.
+let lastTap = null;
+document.addEventListener('click', e => (lastTap = e.target), true);
+function kitSheet(id, { cls = '', detent = 'large', lead = null, beside = false, onClose = () => {} } = {}) {
   const old = document.getElementById(id);
-  if (old?.open) return old;
-  old?.remove();
+  const passed = old?.open && old.classList.contains('q-docked') && !old.contains(lastTap);
+  if (old?.open && !passed) return old;
+  if (passed) old.id = '';
+  else old?.remove();
   const body = document.createElement('div');
   body.id = `${id}-body`;
-  const s = kitUI.sheet({ title: '', body: [body], cls, detent, lead, closeLabel: t('close'), onClose });
+  const s = kitUI.sheet({ title: '', body: [body], cls, detent, lead, beside, closeLabel: t('close'), onClose: () => (s?.el.id === id || !document.getElementById(id)) && s?.el.id !== '' && onClose() });
   s.el.id = id;
   return s.el;
 }
@@ -4049,11 +4071,19 @@ function renderPortfolio() {
       })
     : sectionHtml(t('positions'), emptyHtml({ icon: 'chart', tint: TINT.gray, title: t('noPositions'), go: t('goTrade'), attrs: 'data-action="goto" data-tab="markets"' }), { cls: 'pf-held' });
   // What's held and its tools, then the money: 現金 with 換匯, 融資與理財, 你的帳戶 (資金 folded in, Jay 12-22).
-  // A phone reads one flow; wide, the return and what's held down the left, the money beside it.
-  const top = `${hero}${overdraftHtml(v)}${marginCardHtml(v)}${held}${moreHtml(v)}`;
-  const money_ = `${cashHtml(v)}${moneyToolsHtml(v)}${acctHtml()}`;
-  const wide = document.documentElement.classList.contains('q-wide');
-  morph(box, wide ? `<div class="q-cols pf-board"><div class="pf-col">${top}</div><div class="pf-col">${money_}</div></div>` : `<div class="pf-one">${top}${money_}</div>`);
+  // A phone reads one flow; on a board the return and what's held, the cash and tools, the rest.
+  const parts = { return: hero, overdraft: overdraftHtml(v), margin: marginCardHtml(v), held, more: moreHtml(v), cash: cashHtml(v), tools: moneyToolsHtml(v), acct: acctHtml() };
+  if (onBoard())
+    boardIn(box, '', parts,
+      [['return', 'overdraft', 'margin', 'acct'], ['held', 'more'], ['cash', 'tools']],
+      [['return', 'overdraft', 'margin', 'held', 'more'], ['cash', 'tools', 'acct']]);
+  else {
+    const { cash, tools, acct, ...rest } = parts;
+    const top = Object.values(rest).join('');
+    const money_ = `${cash}${tools}${acct}`;
+    const wide = document.documentElement.classList.contains('q-wide');
+    morph(box, wide ? `<div class="q-cols pf-board"><div class="pf-col">${top}</div><div class="pf-col">${money_}</div></div>` : `<div class="pf-one">${top}${money_}</div>`);
+  }
   renderNetWorthChart(v, s);
 }
 
@@ -5594,6 +5624,13 @@ function renderHistory() {
     ${days.length ? days.map(([day, rows]) => `<p class="sub-head day-head">${h(dayLabel(day))}</p><div class="q-rowcard">${rows.join('')}</div>`).join('') : `${plainEmpty(t('nothingYet'))}`}
     ${own.length > shown.length ? kitUI.moreHtml({ more: t('showMore', { n: Math.min(ACT_PAGE, own.length - shown.length) }), less: null, attr: 'data-action="more"', cls: 'act-more' }) ?? `<button class="q-btn small more" type="button" data-action="more">${h(t('showMore', { n: Math.min(ACT_PAGE, own.length - shown.length) }))}</button>` : ''}`;
   if (!wide) return morph(box, `${head}${list}`);
+  if (onBoard()) {
+    const [made, against] = statsParts();
+    const named = (list_, p) => Object.fromEntries(list_.map((x, i) => [`${p}${i}`, x]));
+    const [a, b] = [named(made, 'made'), named(against, 'against')];
+    boardIn(box, head, { list: `<div class="act-list">${list}</div>`, ...a, ...b }, [['list'], Object.keys(a), Object.keys(b)], [['list'], [...Object.keys(a), ...Object.keys(b)]]);
+    return renderBench();
+  }
   morph(box, `${head}<div class="q-cols act-cols"><div>${list}</div><div class="act-stats">${statsHtml()}</div></div>`);
   renderBench();
 }
@@ -5622,7 +5659,7 @@ function last30(events) {
   return sums;
 }
 
-function statsHtml() {
+function statsParts() {
   const v = valuation();
   const s = snap();
   const closed = s.closed;
@@ -5692,16 +5729,16 @@ function statsHtml() {
   const tradeRow = (label, c) =>
     c ? `<button class="q-ritem" type="button" data-action="open" data-symbol="${h(c.symbol)}">${symbolBadge(c.symbol)}<span class="q-ritem-text"><span class="q-ritem-title">${h(nameOf(c.symbol))}</span><small>${h(label)}</small></span><span class="q-ritem-end"><strong class="num ${dirClass(c.realized)}">${h(money(c.realized, BASE, { sign: true }))}</strong><span class="chg num ${dirClass(c.pct)}">${h(pct(c.pct))}</span></span></button>` : '';
   const m30 = last30(state.account.events);
-  // (Wide: the hero over the left column, what the trades made under it; the comparisons beside.)
-  return `<div class="q-cols st-cols"><div>
-    <div class="q-focus stats-hero">
+  // The hero and what the trades made; then the comparisons (a column each where there's room).
+  return [[
+    `<div class="q-focus stats-hero">
       <span class="q-focus-label">${h(t('realizedPl'))}</span>
       <strong class="q-focus-value num ${dirClass(v.realized)}">${h(money(v.realized, BASE, { sign: true }))}</strong>
       <div class="q-focus-figs"><div><small>${h(t('unrealized'))}</small><b class="num">${h(money(v.unrealized, BASE, { sign: true }))}</b></div><div><small>${h(t('sumIncome'))}</small><b class="num">${h(money(income, BASE))}</b></div></div>
-    </div>
-    ${Object.values(m30).some(x => x > 0) ? sectionHtml(t('last30'), `<div class="q-stats">${stat(t('sumBought'), money(m30.bought, BASE))}${stat(t('sumSold'), money(m30.sold, BASE))}${stat(t('sumIncome'), money(m30.income, BASE), '', m30.income > 0 ? 'up' : '')}${stat(t('sumCosts'), money(m30.costs, BASE))}</div>`) : ''}
-    ${sectionHtml(t('statsMonthly'), monthChart)}
-    ${sectionHtml(
+    </div>`,
+    Object.values(m30).some(x => x > 0) ? sectionHtml(t('last30'), `<div class="q-stats">${stat(t('sumBought'), money(m30.bought, BASE))}${stat(t('sumSold'), money(m30.sold, BASE))}${stat(t('sumIncome'), money(m30.income, BASE), '', m30.income > 0 ? 'up' : '')}${stat(t('sumCosts'), money(m30.costs, BASE))}</div>`) : '',
+    sectionHtml(t('statsMonthly'), monthChart),
+    sectionHtml(
       t('closedTrades'),
       closed.length
         ? `<div class="card-box trade-record"><div class="win-ring" style="--p:${((wins.length / closed.length) * 100).toFixed(1)}"><strong class="num">${wins.length}<small>/${closed.length}</small></strong><small>${h(t('winsRing'))}</small></div>
@@ -5709,18 +5746,20 @@ function statsHtml() {
           <div class="q-rowcard">${tradeRow(t(best.realized >= 0 ? 'bestTrade' : best === worst ? 'worstTrade' : 'leastLoss'), best)}${worst && worst !== best ? tradeRow(t(worst.realized < 0 ? 'worstTrade' : 'leastGain'), worst) : ''}</div>`
         : `${plainEmpty(t('noClosed'))}`,
       { side: `<span class="q-tag">${h(t('tradeCount', { n: closed.length }))}</span>` }
-    )}
-    </div><div>
-    ${sectionHtml(t('statsMovers'), movers.length ? `<div class="q-rowcard">${movers.map(([sym, x]) => `<button class="q-ritem" type="button" data-action="open" data-symbol="${h(sym)}">${symbolBadge(sym)}<span class="q-ritem-text"><span class="q-ritem-title">${h(nameOf(sym))}</span><small>${h(bareSymbol(sym))}</small></span><span class="q-ritem-value num ${dirClass(x)}">${h(money(x, BASE, { sign: true }))}</span></button>`).join('')}</div>` : '')}
-    ${sectionHtml(t('byMarket'), marketRows.length ? `<div class="card-box"><ul class="bars-list">${marketRows.map(([m, x]) => `<li><span class="bar-label">${h(marketLabel(m))}</span><span class="bar-track"><span class="bar ${dirClass(x)}" style="width:${(Math.abs(x) / mMax) * 100}%"></span></span><strong class="num ${dirClass(x)}">${h(money(x, BASE, { sign: true }))}</strong></li>`).join('')}</ul></div>` : '')}
-    ${sectionHtml(t('benchTitle'), '<div id="bench" class="card-box" data-own></div>')}
-    ${sectionHtml(
+    )
+  ], [
+    sectionHtml(t('statsMovers'), movers.length ? `<div class="q-rowcard">${movers.map(([sym, x]) => `<button class="q-ritem" type="button" data-action="open" data-symbol="${h(sym)}">${symbolBadge(sym)}<span class="q-ritem-text"><span class="q-ritem-title">${h(nameOf(sym))}</span><small>${h(bareSymbol(sym))}</small></span><span class="q-ritem-value num ${dirClass(x)}">${h(money(x, BASE, { sign: true }))}</span></button>`).join('')}</div>` : ''),
+    sectionHtml(t('byMarket'), marketRows.length ? `<div class="card-box"><ul class="bars-list">${marketRows.map(([m, x]) => `<li><span class="bar-label">${h(marketLabel(m))}</span><span class="bar-track"><span class="bar ${dirClass(x)}" style="width:${(Math.abs(x) / mMax) * 100}%"></span></span><strong class="num ${dirClass(x)}">${h(money(x, BASE, { sign: true }))}</strong></li>`).join('')}</ul></div>` : ''),
+    sectionHtml(t('benchTitle'), '<div id="bench" class="card-box" data-own></div>'),
+    sectionHtml(
       t('statsCosts'),
       costTotal >= 1 ? `<div class="card-box">${stackBar(costs.map(([label, x], i) => ({ label, value: x, color: SERIES[i % SERIES.length] })), { format: x => money(x, BASE) })}</div>${traded > 0 ? `<p class="foot-note">${h(t('statsCostShare', { pct: pct(costTotal / traded, { digits: 2, sign: false }), v: money(traded, BASE) }))}</p>` : ''}` : '',
       { side: `<strong class="sec-value num">${h(money(costTotal, BASE))}</strong>` }
-    )}
-    </div></div>`;
+    )
+  ]];
 }
+// (A phone on its side: the two side by side.)
+const statsHtml = () => `<div class="q-cols st-cols">${statsParts().map(c => `<div>${c.join('')}</div>`).join('')}</div>`;
 
 // You against simply buying one index fund with the same money on the same days.
 const BENCHES = [
@@ -6703,7 +6742,34 @@ function keepCaret(redraw) {
 // A redraw that changes only what's different: the field being typed in
 // stays the same element (a phone keeps its keyboard and caret), a logo
 // stays loaded. An element marked data-own is drawn by its own code.
+// A tablet or a computer: a tab's sections on the kit's board, each in the place its tab gives
+// it. `parts`: name → html of one section, in the phone's order; `cols3`, `cols2`: the names by
+// column. `head`: what stands over them. (Beside an open stock: one column, the phone's order.)
+const onBoard = () => Boolean(kitUI.board && kitOrbit.screenFit().float);
+function boardIn(box, head, parts, cols3, cols2) {
+  let b = box.__qBoardOf;
+  if (!b || b.at.parentNode !== box) {
+    b = box.__qBoardOf = { head: document.createElement('div'), at: document.createElement('div'), parts: new Map() };
+    b.at.className = 'q-board sx-board';
+    box.replaceChildren(b.head, b.at);
+  }
+  morph(b.head, head);
+  const now = {};
+  for (const [name, html] of Object.entries(parts)) {
+    const next = document.createElement('template');
+    next.innerHTML = String(html || '').trim();
+    const n = next.content.firstElementChild;
+    if (!n) continue;
+    const o = b.parts.get(name);
+    if (o && o.nodeName === n.nodeName) patchElement(o, n), (now[name] = o);
+    else now[name] = n;
+  }
+  b.parts = new Map(Object.entries(now));
+  const pick = cols => cols.map(c => c.map(name => now[name]));
+  kitUI.board({ phone: Object.values(now), cols3: pick(cols3), cols2: pick(cols2) }, b.at);
+}
 function morph(box, html) {
+  if (box.__qBoardOf) (box.replaceChildren(), (box.__qBoardOf = null));
   const next = document.createElement(box.tagName);
   next.innerHTML = html;
   patchChildren(box, next);
