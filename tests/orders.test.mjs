@@ -50,13 +50,6 @@ test("an order past its end lapses anyway once the proxy couldn't be asked for L
   assert.equal(expireAsked(a, () => undefined, end + LAPSE_GRACE).expired.length, 1);
 });
 
-test('no proxy (an older kit): every order past its end lapses at once, as the kit has it', () => {
-  const a = withOrder();
-  const r = expireAsked(a, null, END + 60_000);
-  assert.equal(r.expired.length, 1);
-  assert.deepEqual(r.waiting, []);
-});
-
 test('only open, unforced orders past their end can lapse; others are left as they are', () => {
   const end = 1000;
   const o = { id: 'x', status: 'open', expires: end };

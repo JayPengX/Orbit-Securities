@@ -2,7 +2,7 @@
 // the ledger, markets.mjs for fees and hours, quotes.mjs for prices).
 import './testing.mjs';
 import {
-  newAccount, replay, available, dayOfChange, placeOrder, cancelOrder, exchange, quoteExchange, amountFor, valuate, resultByMarket, repay, repayAll, liquidationPlan, callPlan, callState, callNeed, payDown, penaltyEvent, openDeposit, breakDeposit, matureDeposits, lendShares, recallShares, matureLending, recallAll, lendableQty, applyCorporateActions, applyBondCashflows, netWorthSeries, mergeAccounts, recordSnapshot, benchmarkValue, isAccount, toggleWatch, watched, firstTrade, withWelcome, setPlan, activePlans, dedupePlans, planRuns, nextPlanRun, runPlan, planOrderId, setAlert, activeAlerts, alertsFor, checkAlerts, alertHitInBars, markAlertHit, marginHistory, pendingDividends, applyIncome, startIncome, applyCashInterest, unsettled, settlesBy, withdrawable, PLAN_MIN, taipeiDay, applyPool, ownCash, mergeDistinct, incomeSummary, loanRateAt, fxSpread, coverPlan, GTC_DAYS
+  newAccount, replay, available, dayOfChange, placeOrder, cancelOrder, exchange, quoteExchange, amountFor, valuate, resultByMarket, repay, repayAll, callNeed, payDown, openDeposit, breakDeposit, lendShares, recallShares, matureLending, lendableQty, applyCorporateActions, applyBondCashflows, netWorthSeries, mergeAccounts, recordSnapshot, benchmarkValue, isAccount, toggleWatch, watched, firstTrade, withWelcome, setPlan, activePlans, dedupePlans, planRuns, nextPlanRun, planOrderId, setAlert, activeAlerts, alertsFor, checkAlerts, alertHitInBars, markAlertHit, marginHistory, pendingDividends, applyIncome, startIncome, applyCashInterest, unsettled, settlesBy, withdrawable, PLAN_MIN, taipeiDay, applyPool, ownCash, mergeDistinct, incomeSummary, loanRateAt, fxSpread, coverPlan, GTC_DAYS
 } from './lib/account.mjs';
 import { TD_TERMS, TD_MIN, TD_EARLY, tdRate, tdInterest, LEND_CUT, LEND_LOT, LEND_RECALL, lendFee, lendable } from './lib/savings.mjs';
 import {
@@ -21,12 +21,12 @@ import { twHits, twFirst } from './lib/twsearch.mjs';
 import { readOrder, sharesFor } from './lib/sayorder.mjs';
 import { twCode, filingsPath, filingsOf, shortTitle, rowsShown } from './lib/filings.mjs';
 import { lessonOf, indexOf as lessonIndex } from './lib/lesson.mjs';
-import { afterHours, marginShares, creditAccount, creditCheck, openCredit, bestTier, creditUsed, terms as creditTerms, extendTerm, closeOutPlan, yearOfTrading, dayTradeSellFirst, CREDIT_TIERS, CREDIT_MIN_TRADES, CREDIT_TURNOVER, CREDIT_PROOF } from './lib/credit.mjs';
+import { afterHours, marginShares, creditAccount, creditCheck, openCredit, bestTier, creditUsed, terms as creditTerms, extendTerm, yearOfTrading, dayTradeSellFirst, CREDIT_TIERS, CREDIT_MIN_TRADES, CREDIT_TURNOVER, CREDIT_PROOF } from './lib/credit.mjs';
 import { money, price as fmtPrice, pct, qty as fmtQty, num, compact, dateTime, date as fmtDate, shortDate, clock, weekdayClock, monthYear, setFormatLocale, cleanNumber } from './lib/format.mjs';
 import { lineChart, attachHover, candleChart, attachCandleHover, donut, miniBars, stackBar, SERIES } from './lib/chart.mjs';
 import { movingAverage, pointAt } from './lib/series.mjs';
 import { shortRoom, shortCredit, heldQty, tdPreview, tdFull, lendYear, historyRange, dayTradeLeft, dayTradePrice, startPrice, lotSplit, lotParts, lotsEstimate, lotsHold, placeLots, marginRateFor, marginRateOffered, ticketMax, oddLotNeedsLimit, boardLots, quotaPrice, lotsLoan, lotsDeposit, cashOnly, orderTypes, usSessionOf, extOffered, northboundBlock, usHalt, ticketRound, ticketStepOk } from './lib/preview.mjs';
-import { expireAsked, odDeadline } from './lib/orders.mjs';
+import { brokerRound, planBuys, noteWords, incomeNote, odDeadline, overdrawnBy, coverPending } from './lib/orders.mjs';
 import { twPhase, afterHoursSend, atLimit, exDayTags, closeMatchOf as twseCloseMatchOf, orderWaitKind } from './lib/twse.mjs';
 import { detectLocale, makeT } from './lib/i18n.mjs';
 import { dayGroups } from './lib/activity.mjs';
@@ -64,7 +64,6 @@ const STORE = {
   settings: 'stockStudy.settings',
   actions: 'stockStudy.actionsChecked',
   quotes: 'stockStudy.quotes',
-  marginNotice: 'stockStudy.marginNotice',
   divNext: 'stockStudy.divNext'
 };
 
@@ -196,9 +195,9 @@ function commit(account, { sync = true } = {}) {
   }
 }
 
-// What to be told while the app is closed (the Worker watches the prices):
-// price alerts and open orders reaching their price, and each monthly plan's
-// day. The app catches up on the rest when it's opened.
+// What to be told while the app is closed: the price alerts, watched by the
+// Worker. (Everything an order, a plan, a dividend or margin does then the
+// Worker does itself and tells: Orbit-Core stock-auto.js.)
 import { alertWatch, liveAlertTag } from './lib/alert-watch.mjs';
 let pushTimer = 0;
 document.addEventListener('visibilitychange', () => {
@@ -213,23 +212,9 @@ function syncPush() {
   const items = [];
   for (const a of activeAlerts(account)) {
     if (a.hit || BONDS[a.symbol]) continue;
-    items.push({ ...alertWatch(a, now), title: t(a.op === 'above' ? 'alertHitAbove' : 'alertHitBelow', { name: nameOf(a.symbol), price: fmtPrice(a.price, state.quotes.get(a.symbol)?.currency) }), body: a.symbol + ' · ' + t('alertNoticeBody'), hash: stockHash(a.symbol), kind: 'alert' });
+    items.push({ ...alertWatch(a, now), title: t(a.op === 'above' ? 'alertHitAbove' : 'alertHitBelow', { name: nameOf(a.symbol), price: fmtPrice(a.price, state.quotes.get(a.symbol)?.currency) }), body: t('alertNoticeNow', { price: '{result}' }), hash: stockHash(a.symbol), kind: 'alert' });
   }
-  for (const o of account.orders.filter(x => x.status === 'open' && !BONDS[x.symbol] && (x.type === 'limit' || x.type === 'stop'))) {
-    const price = Number(o.type === 'limit' ? o.limit : o.stop);
-    if (!(price > 0)) continue;
-    const op = (o.type === 'limit') === (o.side === 'buy') ? 'below' : 'above';
-    items.push({ at: o.t, until: o.t + 30 * 86_400_000, title: t('noticeReached', { name: nameOf(o.symbol), price: fmtPrice(price, o.currency) }), body: t('noticeReachedBody', { side: t(o.side).toLowerCase() }), tag: `fill:${o.id}`, hash: 'history', kind: 'fill', check: { yahoo: o.symbol, op, price } });
-  }
-  for (const p of activePlans(account)) {
-    const next = nextPlanRun(p, now);
-    if (next) items.push({ at: next + 9 * 3_600_000, title: t('noticePlanTitle', { name: nameOf(p.symbol) }), body: t('noticePlanDay', { amount: money(p.amount, BASE) }), tag: `plan:${p.id}:${next}`, hash: stockHash(p.symbol), kind: 'fill' });
-  }
-  // Dividends on the way: the day each is paid.
-  for (const e of pendingDividends(account, now)) {
-    items.push({ at: e.t, title: t('noticeDivPayTitle', { name: nameOf(e.symbol), amount: money(e.net, e.currency) }), body: t('noticeDivPayBody'), tag: `div:${e.symbol}:${e.t}`, hash: stockHash(e.symbol), kind: 'income' });
-  }
-  schedulePush(q, items);
+  schedulePush(q, items, { more: account.orders.some(o => o.status === 'open') || activePlans(account).length > 0 });
 }
 
 // ---- Names and labels ------------------------------------------------------------
@@ -616,114 +601,20 @@ function afterPrices() {
   // history first (backfillOrders), not at today's price.
   if (!state.account || !state.backfilled) return;
   const now = Date.now();
-  // Deposits that matured and lending contracts that ran their term.
-  // (And old 融資 loans tied to what they bought, once.)
+  // Lending contracts that ran their term.
   loadLendCloses(state.account, now);
-  let account = matureDeposits(state.account, now);
+  let account = state.account;
   if (lendClosesReady(account, now)) account = matureLending(account, now, { closesOf: lendClosesOf });
-  for (const e of account.events.filter(e => e.type === 'tdend' && !state.account.events.some(x => x.id === e.id))) accountNotice('income', t('tdMatured', { v: money(e.amount + e.net, BASE) }), { tag: e.id, hash: 'portfolio' });
-  // Filled by the proxy at its own quote (Orbit-Core stock-fill.js; the
-  // owner, 2026-10-14): its fills applied here (one from a session the page
-  // wasn't open for, dated then, before its order could lapse), the open
-  // orders asked about (askFills).
-  const r = stockAccount.applyFills(account, state.fills, state.rates, now);
-  account = r.account;
-  // Day orders past their session end (and month-old GTC ones) lapse, once
-  // the proxy has been asked after their end (lib/orders.mjs: one that met
-  // its price just before it fills instead); those still to ask, asked now.
-  const ex = expireAsked(account, id => fillAsked.get(id), now);
-  account = ex.account;
-  for (const o of ex.expired) accountNotice('order', t('toastExpired', { name: nameOf(o.symbol) }), { tag: `order:${o.id}`, hash: 'history' });
-  if (stockAccount.applyFills) askFills(account, { now: ex.waiting.length > 0 && !fillAsk.busy && Date.now() - fillAsk.at >= FILL_ASK_MS }).catch(() => {});
-  for (const f of r.filled) filledNotice(t('toastFilled', { side: t(f.side), qty: fmtQty(f.qty), name: nameOf(f.symbol), price: fmtPrice(f.price, f.currency) }), f);
-  for (const o of r.rejected) accountNotice('order', t('toastRejected', { name: nameOf(o.symbol), why: t(`err_${o.reason}`) }), { tone: 'bad', tag: `order:${o.id}`, hash: 'history' });
-  if (r.filled.some(f => f.forced && !f.cover)) account = repayAll(account, state.rates, state.fxOpen, now);
-  let v = valuate(replay(account, now), state.quotes, state.rates);
-  // Below the line the broker needs every share: lent ones are called back.
-  if (v.margin === 'liquidate') account = recallAll(account, now);
-  for (const plan of liquidationPlan(account, v)) {
-    const placed = place(account, plan, { quote: state.quotes.get(plan.symbol), rates: state.rates, now });
-    if (placed.account) {
-      account = placed.account;
-      accountNotice('margin', t('toastForced', { name: nameOf(plan.symbol) }), { tone: 'bad', tag: `forced:${plan.symbol}:${now}`, hash: 'portfolio' });
-    }
-  }
-  // 融資 and 融券 past their six months (not extended), any of them without
-  // a credit account, and day trades sold first and not bought back by the
-  // close: closed for the account.
-  for (const plan of closeOutPlan(account, v, now)) {
-    const placed = place(account, plan, { quote: state.quotes.get(plan.symbol), rates: state.rates, valuation: v, now });
-    if (placed.account) {
-      account = placed.account;
-      accountNotice('margin', t({ due: 'toastTermDue', noCredit: 'toastNoCredit' }[plan.reason] || 'toastDayCover', { name: nameOf(plan.symbol) }), { tone: 'bad', tag: `closeout:${plan.symbol}:${now}`, hash: 'portfolio' });
-    }
-  }
-  if (account !== state.account) {
-    if (account.orders.some(o => o.forced && !o.cover && o.status === 'filled' && o.done === now)) account = repayAll(account, state.rates, state.fxOpen, now);
-    v = valuate(replay(account, now), state.quotes, state.rates);
-  }
-  // An overdraft (NT$ cash below zero) is collected like an unpaid
-  // settlement (違約交割): until T+2 (odDeadline) to cover it, then the broker sells
-  // holdings for it (coverPlan's sales, at market, one order each).
-  if (!v.missingRates.length && !v.stale.length) {
-    const owed = overdrawnBy(v);
-    if (owed >= 1) {
-      if (!account.od) {
-        account = { ...account, od: { since: now } };
-        accountNotice('margin', t('odWarn', { v: money(owed, BASE), date: fmtDate(odDeadline(now)) }), { tone: 'bad', tag: `od:${now}`, hash: 'portfolio' });
-      } else if (now >= odDeadline(account.od.since) && !account.orders.some(o => o.status === 'open' && o.cover) && !coverPending(v, account)) {
-        // A default: 違約金 on what's owed (it's sold for too), on the record;
-        // time deposits are broken against it (the bank's set-off, at the
-        // early rate) and lent shares called back to be sold. Once per
-        // overdraft: later rounds only sell what's still needed.
-        if (!(account.defaultAt >= account.od.since)) {
-          const fine = penaltyEvent(owed, now);
-          account = { ...account, events: [...account.events, fine], defaultAt: now };
-          accountNotice('margin', t('odDefault', { v: money(fine.amount, BASE) }), { tone: 'bad', tag: `default:${now}`, hash: 'portfolio' });
-          for (const id of Object.keys(replay(account, now).tds)) account = breakDeposit(account, id, now).account || account;
-          account = recallAll(account, now);
-        }
-        v = valuate(replay(account, now), state.quotes, state.rates);
-        for (const x of coverPlan(v, overdrawnBy(v)).plan) {
-          const placed = place(account, { symbol: x.symbol, side: 'sell', type: 'market', qty: x.qty, forced: true, cover: true }, { quote: state.quotes.get(x.symbol), rates: state.rates, valuation: v, now });
-          if (placed.account) {
-            account = placed.account;
-            accountNotice('margin', t('odForced', { name: nameOf(x.symbol) }), { tone: 'bad', tag: `odsell:${x.symbol}:${now}`, hash: 'portfolio' });
-          }
-        }
-      }
-    } else if (account.od) {
-      const { od, ...rest } = account;
-      account = rest;
-    }
-  }
-  // A margin call, Taiwan's way (callState in account.mjs): judged after the
-  // close, two business days to pay it back to 166% (補繳), then what was
-  // bought on margin is sold if the ratio is still under 130% (處分).
-  if (!v.missingRates.length && !v.stale.length) {
-    // (Also met once the 差額 called is paid in full: callPaid.)
-    const c = callState(account.call || null, v, now, stockAccount.callPaid(account, account.call || null, state.rates));
-    if (c.event === 'issued') {
-      accountNotice('margin', t('callIssued', { ratio: `${Math.floor(v.ratio * 100)}%`, v: money(c.call.need, BASE), date: dateTime(c.call.due) }), { tone: 'bad', tag: `call:${now}`, hash: 'portfolio' });
-    } else if (c.event === 'met') accountNotice('margin', t(c.paid ? 'callMetPaid' : 'callMet'), { tag: `callmet:${now}`, hash: 'portfolio' });
-    if (c.sell) {
-      account = recallAll(account, now);
-      for (const plan of callPlan(account, v)) {
-        const placed = place(account, plan, { quote: state.quotes.get(plan.symbol), rates: state.rates, now });
-        if (placed.account) {
-          account = placed.account;
-          accountNotice('margin', t('toastCalledSale', { name: nameOf(plan.symbol) }), { tone: 'bad', tag: `called:${plan.symbol}:${now}`, hash: 'portfolio' });
-        }
-      }
-    }
-    if (c.call) {
-      if (JSON.stringify(c.call) !== JSON.stringify(account.call)) account = { ...account, call: c.call };
-      marginCallNotice(account, v);
-    } else if (account.call) {
-      const { call, ...rest } = account;
-      account = rest;
-    }
-  }
+  // The broker's round (kit stock-round.mjs, the same one the Worker makes
+  // with the app closed): the proxy's fills (Orbit-Core stock-fill.js) put on
+  // the account, dated as they filled; orders past their end lapsed once the
+  // proxy has been asked after it (those still to ask, asked now); margin,
+  // 追繳 and an overdraft.
+  const round = brokerRound(account, { quotes: state.quotes, rates: state.rates, fills: state.fills, askedAt: id => fillAsked.get(id), fxOpen: state.fxOpen, now });
+  account = round.account;
+  askFills(account, { now: round.waiting.length > 0 && !fillAsk.busy && Date.now() - fillAsk.at >= FILL_ASK_MS }).catch(() => {});
+  round.notes.forEach(tellNote);
+  const v = valuate(replay(account, now), state.quotes, state.rates);
   if (!v.missingRates.length && !v.stale.length) account = recordSnapshot(account, now, v.netWorth, v.deposits);
   const alerts = checkAlerts(account, state.quotes, now);
   account = alerts.account;
@@ -760,7 +651,7 @@ const pricesLive = () => state.loaded && !state.fromCache;
 
 // ---- Price alerts: notifications -----------------------------------------------
 
-// A notice about one stock (an alert reached, a plan's day, a dividend paid)
+// A notice about one stock (an alert reached, a dividend paid)
 // opens that stock's page: #stock=<symbol> (Jay 2026-11-06, "open what that
 // notification is"); fills and orders stay on 紀錄, where they are.
 const stockHash = symbol => `stock=${encodeURIComponent(symbol)}`;
@@ -790,13 +681,7 @@ function alertText(a) {
 function alertFired(a) {
   const quote = state.quotes.get(a.symbol);
   const tag = liveAlertTag(a, quote && isOpen(quote));
-  if (tag) notify(q, { title: alertText(a), body: a.symbol + ' · ' + t('alertNoticeBody'), tag, hash: stockHash(a.symbol), kind: 'alert' });
-}
-// An order filled: a toast on screen, a notice when the app is in the background.
-function filledNotice(text, fill) {
-  if (!kindOn('stock', 'fill')) return;
-  if (document.visibilityState === 'visible') return toast(text, 'good', 'history');
-  notify(q, { title: t('noticeFilledTitle', { side: t(fill.side), name: nameOf(fill.symbol) }), body: t('noticeFilledBody', { qty: fmtQty(fill.qty), price: fmtPrice(fill.price, fill.currency) }), tag: `fill:${fill.id}`, hash: 'history', kind: 'fill' });
+  if (tag) notify(q, { title: alertText(a), body: t('alertNoticeNow', { price: `${fmtPrice(quote.price, quote.currency)}${locale === 'zh' ? '，今天 ' : ', today '}${pct(quote.pct)}` }), tag, hash: stockHash(a.symbol), kind: 'alert' });
 }
 // What happened in the account (an order lapsed, a forced sale, a dividend
 // in): a toast while the app is on screen (tap: where it happened), a
@@ -808,15 +693,14 @@ function accountNotice(kind, text, { tone = 'good', tag = '', hash = '' } = {}) 
   if (document.visibilityState === 'visible') return toast(text, tone, hash);
   notify(q, { title: t(NOTICE_TITLE[kind]), body: text, tag, hash, kind });
 }
-// Margin below 130%: told once a day (the fx tab's badge stays until it's fixed).
-function marginCallNotice(account, v) {
-  const mark = `${account.id}:${taipeiDay(Date.now())}`;
-  try {
-    if (localStorage.getItem(STORE.marginNotice) === mark) return;
-    localStorage.setItem(STORE.marginNotice, mark);
-  } catch {}
-  const key = account.call?.need > 0 ? 'noticeMarginBodyOrPaid' : 'noticeMarginBody';
-  accountNotice('margin', t(key, { ratio: `${Math.floor(v.ratio * 100)}%` }), { tone: 'bad', tag: `margin:${mark}`, hash: 'portfolio' });
+// What the broker's round or an income event did (kit stock-round.mjs notes),
+// in the words the Worker's own notices use: a toast on screen, a notice when
+// the app is in the background.
+function tellNote(n) {
+  if (!kindOn('stock', n.kind)) return;
+  const { title, body } = noteWords(n, locale === 'zh' ? 'zh' : 'en', n.symbol ? nameOf(n.symbol) : '');
+  if (document.visibilityState === 'visible') return toast(`${title}${locale === 'zh' ? '：' : ': '}${body}`, n.bad ? 'bad' : 'good', n.hash);
+  notify(q, { title, body, tag: n.tag, hash: n.hash, kind: n.kind });
 }
 
 // Alerts set before the page was closed: checked against the price bars
@@ -840,7 +724,7 @@ function checkIncome() {
   const i = applyCashInterest(r.account);
   if (i.account === state.account) return;
   commit(i.account);
-  for (const e of i.added) accountNotice('income', t('toastInterest', { amount: money(e.net, BASE) }), { tag: `interest:${e.id || e.t}`, hash: 'portfolio' });
+  for (const e of i.added) tellNote(incomeNote(e));
   if (!r.added.length) return render();
   const total = r.added.reduce((sum, e) => sum + e.amount, 0);
   toast(r.added.length > 1 ? t('toastPaydays', { n: r.added.length, amount: money(total, BASE) }) : t('toastPayday', { amount: money(total, BASE) }), 'good');
@@ -861,23 +745,9 @@ async function checkPlans() {
     const once = dedupePlans(state.account);
     if (once !== state.account) commit(once);
     if (plansDue(state.account).length) await askFills(state.account, { now: true });
-    for (const plan of activePlans(state.account)) {
-      const quote = state.quotes.get(plan.symbol);
-      for (const run of planRuns(plan)) {
-        const f = state.fills[planOrderId(plan, run.month)];
-        if (!f || state.account.orders.some(o => o.id === planOrderId(plan, run.month))) continue;
-        const r = runPlan(state.account, plan, run, { price: f.quote, twd: f.twd, at: f.t, quote }, Date.now());
-        if (r.account === state.account) continue;
-        commit(r.account);
-        if (r.fill) accountNotice('fill', t('toastPlan', { name: nameOf(plan.symbol), qty: fmtQty(r.fill.qty), price: fmtPrice(r.fill.price, r.fill.currency), time: fmtDate(r.fill.t) }), { tag: `plan:${plan.id}:${run.month}`, hash: 'history' });
-        else if (r.order?.status === 'rejected') accountNotice('order', t('toastPlanSkipped', { name: nameOf(plan.symbol), why: planReason(r.order.reason) }), { tone: 'bad', tag: `plan:${plan.id}:${run.month}`, hash: 'portfolio' });
-        // Months running without the cash ended it (the kit's PLAN_FAIL_LIMIT): no later month runs.
-        if (r.ended) {
-          accountNotice('order', t('toastPlanEnded', { name: nameOf(plan.symbol), n: stockAccount.PLAN_FAIL_LIMIT }), { tone: 'bad', tag: `plan:${plan.id}:ended`, hash: 'portfolio' });
-          break;
-        }
-      }
-    }
+    const r = planBuys(state.account, state.fills, { quotes: state.quotes });
+    if (r.account !== state.account) commit(r.account);
+    r.notes.forEach(tellNote);
   } finally {
     plansRunning = false;
   }
@@ -898,8 +768,7 @@ function checkBonds() {
     const r = cb ? stockAccount.applyCbMaturity(state.account, symbol, { now: Date.now() }) : applyBondCashflows(state.account, symbol, { rates: state.rates, now: Date.now() });
     if (!r.added.length) continue;
     commit(r.account);
-    for (const e of r.added)
-      accountNotice('income', e.coupon ? t('toastCoupon', { name: nameOf(symbol), amount: money(e.net, e.currency) }) : t('toastMatured', { name: nameOf(symbol), amount: money(e.total, e.currency) }), { tag: `bond:${symbol}:${e.t}`, hash: 'portfolio' });
+    for (const e of r.added) tellNote(incomeNote(e));
   }
 }
 
@@ -1075,11 +944,7 @@ async function checkCorporateActions() {
   try {
     localStorage.setItem(STORE.actions, JSON.stringify(checked));
   } catch {}
-  for (const e of credited) {
-    if (e.type === 'div' && e.t > Date.now()) accountNotice('income', t('toastDividendPending', { name: nameOf(e.symbol), amount: money(e.net, e.currency), date: fmtDate(e.t) }), { tag: `div:${e.symbol}:${e.t}:ex`, hash: 'portfolio' });
-    else if (e.type === 'div') accountNotice('income', t('toastDividend', { name: nameOf(e.symbol), amount: money(e.net, e.currency) }), { tag: `div:${e.symbol}:${e.t}`, hash: 'portfolio' });
-    else toast(t('toastSplit', { name: nameOf(e.symbol), ratio: num(e.ratio, 4) }), 'good', 'portfolio');
-  }
+  for (const e of credited) tellNote(incomeNote(e));
   if (credited.length) render();
 }
 
@@ -1565,7 +1430,7 @@ function renderHome() {
   state.recs = recs;
   // (首頁 shows five, as rows: all five were in view.)
   feedback?.shown('stock', recs.slice(0, 5));
-  const hero = v && (overdrawnBy(v) || testOwed()) >= 1 && !coverPending(v) ? `<button class="callout bad" type="button" data-action="goto" data-tab="portfolio">${h(t('odStrip', { v: money(overdrawnBy(v) || testOwed(), BASE) }))}</button>` : '';
+  const hero = v && (overdrawnBy(v) || testOwed()) >= 1 && !coverPending(v, state.account) ? `<button class="callout bad" type="button" data-action="goto" data-tab="portfolio">${h(t('odStrip', { v: money(overdrawnBy(v) || testOwed(), BASE) }))}</button>` : '';
   // 我的: what's held (by value), then the stars not held.
   const positions = v ? [...v.positions].sort((a, b) => Math.abs(b.valueTWD) - Math.abs(a.valueTWD)) : [];
   const stars = (state.account ? watched(state.account) : []).filter(s => !positions.some(p => p.symbol === s));
@@ -2171,6 +2036,8 @@ async function openDetail(symbol) {
   feedback?.picked('stock', stockItem(symbol), Date.now(), { from: 'elsewhere' });
   const q0 = state.quotes.get(symbol);
   const held = snap()?.positions[symbol];
+  // (The kind and the market, never which stock.)
+  kitUI.usageCount?.('kind', kindOf(symbol, q0));
   state.detail = {
     symbol,
     // (A fund, a NAV a day, opens on its year.)
@@ -3801,6 +3668,8 @@ function placeFromTicket() {
   if (account) {
     commit(account);
     track(symbolKeys(d.symbol), 3);
+    kitUI.usageCount?.('order', `${d.side}-${d.type}`);
+    kitUI.usageCount?.('market', q.market);
     acted(d.symbol, 2);
   }
   const r = parts[0]?.r;
@@ -4012,15 +3881,6 @@ function errorText(r) {
 
 // NT$ cash below zero: the Orbit pool is overdrawn (1% a month, charged by
 // the Worker). What it takes to cover it, and the sales that would.
-const overdrawnBy = v => Math.max(0, -(v.cash.find(c => c.currency === BASE)?.amount ?? 0));
-// What the open sell orders of holdings would bring in (NT$, at today's
-// prices): an overdraft they cover is being dealt with (placed while the
-// market is shut, say), so it isn't asked for again.
-function pendingSales(v, account = state.account) {
-  const unit = new Map(v.positions.filter(p => !p.short && p.qty > 0).map(p => [p.symbol, p.valueTWD / p.qty]));
-  return (account?.orders || []).filter(o => o.status === 'open' && o.side === 'sell' && !o.short).reduce((sum, o) => sum + (unit.get(o.symbol) || 0) * (o.qty || 0), 0);
-}
-const coverPending = (v, account) => overdrawnBy(v) >= 1 && pendingSales(v, account) >= overdrawnBy(v) * 0.99;
 function overdraftHtml(v) {
   const fake = overdrawnBy(v) < 1 && testOwed() > 0;
   const owed = overdrawnBy(v) || testOwed();
@@ -4031,7 +3891,7 @@ function overdraftHtml(v) {
     .join('');
   return `<section class="callout-card bad">
     <div class="cc-head">${tileHtml(ico('wallet'), TINT.red, 'sm')}<span class="cc-text"><strong class="num">${h(t('odTitle', { v: money(owed, BASE) }))}</strong><small>${h(state.account.od ? t('odDeadline', { date: fmtDate(odDeadline(state.account.od.since)) }) : t('odSub'))}</small></span></div>
-    ${coverPending(v) ? `<p class="foot-note">${h(t('odPending'))}</p>` : plan.length ? `<div class="q-rowcard inset">${rows}</div><button class="q-btn primary block" type="button" data-action="cover" ${pricesLive() && !fake ? '' : 'disabled'}>${h(t(covered ? 'coverGo' : 'coverGoPart'))}</button>` : `<p class="foot-note">${h(t('odNothing'))}</p>`}
+    ${coverPending(v, state.account) ? `<p class="foot-note">${h(t('odPending'))}</p>` : plan.length ? `<div class="q-rowcard inset">${rows}</div><button class="q-btn primary block" type="button" data-action="cover" ${pricesLive() && !fake ? '' : 'disabled'}>${h(t(covered ? 'coverGo' : 'coverGoPart'))}</button>` : `<p class="foot-note">${h(t('odNothing'))}</p>`}
   </section>`;
 }
 

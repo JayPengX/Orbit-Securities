@@ -36,8 +36,13 @@ Jay's, dated (Taiwan day), newest wins; the family's (the economy, money only he
   replaying it. Two devices merge by uniting logs.
 - **The proxy fills orders** (`Orbit-Core/stock-fill.js`): first at a
   fresh quote, then from 5-minute bars at the order's terms, dated when it
-  happened. The app applies exactly that fill. Orders waiting while the
-  app was closed fill the same way.
+  happened. The app applies exactly that fill.
+- **Traded with the app closed** (Jay 12-30; `Orbit-Core/stock-auto.js`): the
+  Worker puts fills, lapses, monthly plans, dividends, interest and margin on
+  the account itself and tells them. The app's `afterPrices` and `checkPlans`
+  run the same code (the kit's `stock-round.mjs`: `brokerRound`, `planBuys`,
+  `noteWords`); a rule changed goes there. Still the app's: a future's, an
+  option's and a warrant's expiry, lent shares' return.
 - **The pool counts the proxy's figure** (`stock-check.js` replays the
   account): money is added only as the market allows. A phone's own figures
   never add money.
@@ -133,10 +138,10 @@ Jay's, dated (Taiwan day), newest wins; the family's (the economy, money only he
   - a day order that met its price just before the close fills: it
     expires only once the proxy has answered after its end (`lib/orders.mjs`).
 - **Notices** (the kit's `stock` kinds): `alert`, `fill`, `order`, `margin`,
-  `income`. The Worker sends alerts and pay days while the app is closed.
+  `income`. Every one but `alert` is the kit's `noteWords`, told by the app on screen or by the Worker's round; an alert says the price it found.
   Price watches renew on app sync. Each activation has a distinct tag. Background checks include intraday crossings since activation (`lib/alert-watch.mjs`).
   The alert sheet separates active watches from hits in the last seven days; a watch shows its symbol, session, latest quote and its time beside the threshold and how far off. Historical hits are recorded silently. Notification links dismiss old sheets before opening the target.
-  An alert, a plan's day or a dividend opens the stock (`#stock=<symbol>`, `openStockFromHash`).
+  An alert or a dividend opens the stock (`#stock=<symbol>`, `openStockFromHash`).
 - **Offline:** covered (`onlineOnly`); never trades on old prices.
 - **Saved:** gzip (`codec.mjs`) on the Pass (`stock-study-accounts`).
   `snap.stock` reports cash, holdings and P/L to the wallet.
