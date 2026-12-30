@@ -2377,8 +2377,8 @@ function renderChart() {
   // (Under the chart beside its tools, with the averages' key; not a live day's change: the hero's move says it already.)
   if (headBox) headBox.innerHTML = `${d.range === '1d' && !d.lastDay && !isDay24(d) ? '' : `<span>${h(d.lastDay && d.range === '1d' ? t('lastDayChange', { date: shortDate(d.lastDay, tz) }) : t('rangeChange', { range: t(isDay24(d) ? 'range_24h' : `range_${d.range}`) }))} <span class="chg ${dir}">${pct(change)}</span></span>`}${legend}`;
   const head = '';
-  // (A phone on its side has half a phone's height: the chart and the hero over it stay under half of it.)
-  const height = window.innerHeight <= 520 ? 150 : width < 480 ? 220 : 260;
+  // (A phone on its side has half a phone's height: the chart whole over 買進 and 賣出.)
+  const height = kitOrbit.screenFit().side ? 104 : width < 480 ? 220 : 260;
   if (state.settings.chart === 'candle' && bars) {
     const { svg, frame } = candleChart(bars, { width, height, lines: mas, yFormat: v => (pts ? pts(v) : fmtPrice(v, cur)), xFormat });
     box.innerHTML = `${head}${svg}`;
@@ -5455,7 +5455,7 @@ function renderHistory() {
   const wide = Boolean(kitOrbit.screenFit().wide);
   const views = wide ? ['activity', 'orders'] : ['activity', 'orders', 'stats'];
   const view = wide && state.historyView === 'stats' ? 'activity' : state.historyView;
-  const head = `<div class="q-seg history-tabs" role="group">${views.map(x => `<button type="button" data-action="hview" data-view="${x}" aria-pressed="${view === x}">${h(t(`hview_${x}`))}${x === 'orders' && state.account?.orders.some(o => o.status === 'open') ? ` <b class="seg-count">${state.account.orders.filter(o => o.status === 'open').length}</b>` : ''}</button>`).join('')}</div>`;
+  const head = `<div class="q-seg history-tabs q-slim" role="group">${views.map(x => `<button type="button" data-action="hview" data-view="${x}" aria-pressed="${view === x}">${h(t(`hview_${x}`))}${x === 'orders' && state.account?.orders.some(o => o.status === 'open') ? ` <b class="seg-count">${state.account.orders.filter(o => o.status === 'open').length}</b>` : ''}</button>`).join('')}</div>`;
   if (!state.account) return morph(box, `${head}<div class="q-skel-lines" role="status"><i class="q-skel"></i><i class="q-skel"></i><i class="q-skel"></i><i class="q-skel"></i></div>`);
   if (view === 'orders') {
     const open = state.account.orders.filter(o => o.status === 'open').reverse();
@@ -6085,7 +6085,9 @@ function renderStatic() {
     const own = panel.querySelector(':scope > .q-nav-title');
     if (own) own.setTitle?.(t(`tab_${id}`));
     else {
-      panel.prepend(kitUI.navTitle(t(`tab_${id}`)));
+      const title = kitUI.navTitle(t(`tab_${id}`));
+      if (['markets', 'history'].includes(id)) title.classList.add('q-slim');
+      panel.prepend(title);
     }
   }
 }
@@ -6603,7 +6605,7 @@ function keepCaret(redraw) {
 // A tablet or a computer: a tab's sections on the kit's board, each in the place its tab gives
 // it. `parts`: name → html of one section, in the phone's order; `cols3`, `cols2`: the names by
 // column. `head`: what stands over them. (Beside an open stock: one column, the phone's order.)
-const onBoard = () => Boolean(kitUI.board && kitOrbit.screenFit().float);
+const onBoard = () => Boolean(kitUI.board && (kitOrbit.screenFit().float || kitOrbit.screenFit().side));
 function boardIn(box, head, parts, cols3, cols2) {
   let b = box.__qBoardOf;
   if (!b || b.at.parentNode !== box) {

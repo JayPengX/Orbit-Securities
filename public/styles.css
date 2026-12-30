@@ -245,6 +245,13 @@ html[data-app] .q-focus .q-focus-value.at-limit.at-limit { color: #fff; }
 .prod .q-tile svg { width: 20px; height: 20px; }
 .sub-chips { margin-bottom: 4px; }
 .prod-dir .q-ritem-text small { white-space: nowrap; }
+/* A phone on its side: 紀錄's two views in its title's row; a product's mark beside its name. */
+:root.q-side #history-body { clear: none; }
+:root.q-side #history-body > .q-board { clear: both; }
+:root.q-side .prod-bar { gap: 6px; margin: 0 0 8px; padding: 0; }
+:root.q-side .prod { grid-auto-flow: column; align-items: center; gap: 7px; min-height: 40px; min-width: 0; padding: 4px 12px 4px 6px; border-radius: 12px; font-size: 14px; }
+:root.q-side .prod .q-tile { width: 28px; height: 28px; border-radius: 8px; }
+:root.q-side .prod .q-tile svg { width: 16px; height: 16px; }
 /* 各國市場: a flag a country, its index's day under its name; scrolls sideways on a narrow phone. */
 .country-row { display: flex; gap: 6px; margin: 0 calc(-1 * var(--q-margin)); padding: 2px var(--q-margin) 4px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .country-row::-webkit-scrollbar { display: none; }
@@ -986,7 +993,7 @@ body .q-section-head button.open-now { flex: 0 1 auto; min-width: 0; font: 500 1
 /* 紀錄: the activity on the left, 統計分析 beside it; orders open beside past. */
 /* (統計分析 beside the activity: its own sections one under another, in its column.) */
 :root.q-wide .act-stats .st-cols { grid-template-columns: minmax(0, 1fr); row-gap: var(--q-s-5, 24px); }
-:root.q-wide .history-tabs { max-width: calc((100% - var(--q-s-5, 24px)) / 2); }
+:root.q-wide:not(.q-side) .history-tabs { max-width: calc((100% - var(--q-s-5, 24px)) / 2); }
 /* A phone on its side (330-390 px tall): every focus card, on a tab or in a
    sheet, a size down, so none takes more than half the screen. */
 @media (orientation: landscape) and (max-height: 520px) {
@@ -1007,7 +1014,7 @@ body .q-section-head button.open-now { flex: 0 1 auto; min-width: 0; font: 500 1
 .sx-board .act-list .filter-chips { gap: 0; justify-content: space-between; }
 .sx-board .act-list .filter-chips > .q-chip { padding-inline: 4px; min-width: 0; }
 /* (A list's index over its rows: one line across, not a tall bar holding three words.) */
-:root.q-float #markets-body > .mk-hero.mk-hero { display: flex; align-items: baseline; gap: 14px; padding-block: 14px; }
+:root:is(.q-float, .q-side) #markets-body > .mk-hero.mk-hero { display: flex; align-items: baseline; gap: 14px; padding-block: 14px; }
 :root.q-float #markets-body > .mk-hero .q-hc-big { font-size: 26px; line-height: 32px; margin: 0; }
 :root.q-float #markets-body > .mk-hero .q-hc-sub { margin: 0; }
 :root.q-float #markets-body > .mk-hero .q-hc-row { margin: -4px 0 -4px auto; align-self: center; }
@@ -1028,6 +1035,20 @@ body .q-section-head button.open-now { flex: 0 1 auto; min-width: 0; font: 500 1
   #detail-body > :only-child { grid-column: 1 / -1; grid-row: auto; position: static; }
   #detail-body > :nth-child(2) { margin-top: 0; }
   #detail-body > .trade-bar { grid-column: 1 / -1; }
+}
+
+/* (A phone on its side: the same two, on every iPhone; the name and its price in one line, the chart over 買進 and 賣出.) */
+@container q-sheet (min-width: 560px) {
+  :root.q-side #detail-body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 14px; align-items: start; }
+  :root.q-side #detail-body > * { grid-column: 2; min-width: 0; }
+  :root.q-side #detail-body > :first-child { grid-column: 1; grid-row: 1 / span 12; position: sticky; top: 52px; margin-top: 0; }
+  :root.q-side #detail-body > :only-child { grid-column: 1 / -1; grid-row: auto; position: static; }
+  :root.q-side #detail-body > :nth-child(2) { margin-top: 0; }
+  :root.q-side #detail-body > .trade-bar { grid-column: 1 / -1; }
+  :root.q-side #detail-body > .sym-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 10px 14px; }
+  :root.q-side #detail-body > .sym-hero > * { grid-column: 1 / -1; margin-block: 0; }
+  :root.q-side #detail-body > .sym-hero > .sym-hero-name { grid-column: 1; }
+  :root.q-side #detail-body > .sym-hero > .q-focus-value { grid-column: 2; font-size: 26px; line-height: 32px; }
 }
 
 /* 用說的下單: the row an order in words makes, on top of the search. */
@@ -1354,4 +1375,10 @@ html[data-app] .q-sheet-hero .q-sh-big {
 @media (prefers-reduced-motion: no-preference) {
   .sc-quote strong.q-bump { animation: quote-change var(--q-dur-quick, 0.18s) ease-out; }
   @keyframes quote-change { from { opacity: .72; } to { opacity: 1; } }
+}
+/* (The smallest iPhone on its side: a market's name whole beside its move, a figure's words on two lines before any is cut.) */
+@media (max-width: 760px) {
+  html.q-side[data-app] .sc-mkt { padding-inline: 10px; }
+  html.q-side[data-app] .sc-mkt-name { font-size: 14px; }
+  html.q-side[data-app] .pf-hero .q-focus-sub { white-space: normal; }
 }
